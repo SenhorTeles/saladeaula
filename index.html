@@ -2381,6 +2381,7 @@
             let localMicStream = null;
             const pttPeers = new Map(); // email -> RTCPeerConnection
             const remoteAudioEls = new Map(); // email -> audio
+            const pendingIce = new Map(); // email -> []
             let lastKnownUsers = [];
 
             function getOtherUsers() {
@@ -2406,6 +2407,7 @@
             function closePttPeers() {
                 for (const [email, pc] of pttPeers.entries()) { try { pc.close(); } catch(e){} }
                 pttPeers.clear();
+                pendingIce.clear();
             }
             async function postSignal(toEmail, kind, payload) {
                 try {
@@ -2427,7 +2429,7 @@
                     for (const u of others) {
                         const email = (u.email||'').toLowerCase();
                         if (!email) continue;
-                        const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+                        const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] });
                         pttPeers.set(email, pc);
                         stream.getAudioTracks().forEach(t => pc.addTrack(t, stream));
                         pc.onicecandidate = (ev) => { if (ev.candidate) postSignal(email, 'ice', ev.candidate); };
@@ -2443,6 +2445,7 @@
                     showToast('N?o foi poss?vel acessar o microfone. Permita o microfone no navegador.');
                     pttActive = false;
                     showPtt(false);
+                    if (localMicStream) { try { localMicStream.getTracks().forEach(t => t.stop()); } catch(e){} localMicStream = null; }
                 } finally {
                     pttStarting = false;
                 }
@@ -2450,8 +2453,9 @@
             async function stopPTT() {
                 if (!pttActive && !pttStarting) return;
                 pttActive = false;
+                pttStarting = false;
                 showPtt(false);
-                // avisa peers para parar
+                // avisa os outros para fechar audio
                 const others = getOtherUsers();
                 for (const u of others) { const email=(u.email||'').toLowerCase(); if(email) postSignal(email,'ptt-stop',{}); }
                 closePttPeers();
@@ -2469,14 +2473,16 @@
                         // receptor: cria pc e responde
                         let pc = pttPeers.get(from);
                         if (pc) { try{pc.close();}catch(e){} }
-                        pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+                        pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] });
                         pttPeers.set(from, pc);
                         pc.ontrack = (ev) => {
                             let el = remoteAudioEls.get(from);
-                            if (!el) { el = document.createElement('audio'); el.autoplay = true; el.playsInline = true; el.dataset.from = from; document.body.appendChild(el); remoteAudioEls.set(from, el); }
+                            if (!el) { el = document.createElement('audio'); el.autoplay = true; el.playsInline = true; el.dataset.from = from; el.style.display='none'; document.body.appendChild(el); remoteAudioEls.set(from, el); }
                             el.srcObject = ev.streams[0];
                             el.volume = 1.0;
-                            el.muted=false; const p = el.play(); if (p && p.catch) p.catch(()=>{ const retry=()=>{ el.play().catch(()=>{}); window.removeEventListener('pointerdown',retry); window.removeEventListener('keydown',retry); }; window.addEventListener('pointerdown',retry,{once:true}); window.addEventListener('keydown',retry,{once:true}); });
+                            el.muted = false;
+                            const p = el.play(); if (p && p.catch) p.catch(()=>{ showToast('Clique na tela para ouvir o áudio.'); const retry=()=>{ el.play().catch(()=>{}); window.removeEventListener('pointerdown',retry); window.removeEventListener('keydown',retry); }; window.addEventListener('pointerdown',retry,{once:true}); window.addEventListener('keydown',retry,{once:true}); });
+                            showToast((sig.fromNome || from) + ' está falando...');
                         };
                         pc.onicecandidate = (ev) => { if (ev.candidate) postSignal(from, 'ice', ev.candidate); };
                         pc.onconnectionstatechange = () => {
@@ -2485,25 +2491,39 @@
                                 try{pc.close();}catch(e){} pttPeers.delete(from);
                             }
                         };
-                        await pc.setRemoteDescription(new RTCSessionDescription(sig.payload.sdp || sig.payload));
+                        const remoteSdp = sig.payload && (sig.payload.sdp || sig.payload);
+                        await pc.setRemoteDescription(new RTCSessionDescription(remoteSdp));
+                        const queued = pendingIce.get(from) || [];
+                        for (const cand of queued) { try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch(e){} }
+                        pendingIce.delete(from);
                         const answer = await pc.createAnswer();
                         await pc.setLocalDescription(answer);
                         await postSignal(from, 'answer', { sdp: pc.localDescription });
                     } catch(e) { console.warn('handle offer error', e); }
                 } else if (sig.kind === 'answer') {
                     const pc = pttPeers.get(from);
-                    if (pc && sig.payload && sig.payload.sdp) {
-                        try { await pc.setRemoteDescription(new RTCSessionDescription(sig.payload.sdp)); } catch(e) { console.warn('answer err', e); }
+                    if (pc && sig.payload && (sig.payload.sdp || sig.payload.type)) {
+                        try {
+                            const remoteSdp = sig.payload.sdp || sig.payload;
+                            await pc.setRemoteDescription(new RTCSessionDescription(remoteSdp));
+                            const queued = pendingIce.get(from) || [];
+                            for (const cand of queued) { try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch(e){} }
+                            pendingIce.delete(from);
+                        } catch(e) { console.warn('answer err', e); }
                     }
                 } else if (sig.kind === 'ice') {
                     const pc = pttPeers.get(from);
-                    if (pc && sig.payload) {
-                        try { await pc.addIceCandidate(new RTCIceCandidate(sig.payload)); } catch(e) { /* ignore */ }
+                    const cand = sig.payload && (sig.payload.candidate ? sig.payload : (sig.payload.sdpMid !== undefined ? sig.payload : null));
+                    if (pc && pc.remoteDescription && pc.remoteDescription.type && cand) {
+                        try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch(e) { /* ignore */ }
+                    } else if (cand) {
+                        const q = pendingIce.get(from) || []; q.push(cand); pendingIce.set(from, q);
                     }
                 } else if (sig.kind === 'ptt-stop') {
                     const pc = pttPeers.get(from);
                     if (pc) { try{pc.close();}catch(e){} pttPeers.delete(from); }
                     const el = remoteAudioEls.get(from); if (el){ try{el.srcObject=null; el.remove();}catch(e){} remoteAudioEls.delete(from); }
+                    pendingIce.delete(from);
                 }
             }
             async function pollSignals() {
