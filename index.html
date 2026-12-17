@@ -1431,6 +1431,9 @@
                             updateRemoteAvatarsState(data.users);
                             const countEl = document.getElementById('presence-count');
                             if (countEl) countEl.textContent = data.users.length + ' online';
+                        } else {
+                            const countEl = document.getElementById('presence-count');
+                            if (countEl) countEl.textContent = 'offline';
                         }
                         if (data && data.roomState) {
                             applyRoomState(data.roomState);
@@ -2402,7 +2405,8 @@
                 } catch(e) { console.warn('signal fail', e); }
             }
             async function startPTT() {
-                if (pttActive || pttStarting || !authReady) return;
+                if (pttActive || pttStarting) return;
+                if (!authReady) { showToast('Fa?a login para falar.'); return; }
                 /* permite falar mesmo sentado */
                 pttStarting = true;
                 try {
@@ -2411,7 +2415,7 @@
                     showPtt(true);
                     closePttPeers();
                     const others = getOtherUsers();
-                    if (!others.length) { showToast('Ningu?m online para ouvir agora.'); }
+                    if (!others.length) { showToast('Ningu?m online para ouvir agora (abra outra conta/logada na sala).'); }
                     for (const u of others) {
                         const email = (u.email||'').toLowerCase();
                         if (!email) continue;
@@ -2428,7 +2432,7 @@
                     }
                 } catch (err) {
                     console.warn('PTT start error', err);
-                    showToast('N?o foi poss?vel acessar o microfone.');
+                    showToast('N?o foi poss?vel acessar o microfone. Permita o microfone no navegador.');
                     pttActive = false;
                     showPtt(false);
                 } finally {
