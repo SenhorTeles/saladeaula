@@ -2404,7 +2404,7 @@
                         return;
                     }
                     // se já está compartilhando, para
-                    if (isScreenSharing && liveShareInterval) {
+                    if (isLiveSharingLocal || liveShareInterval) {
                         await stopLiveScreenShare(true);
                         showToast('Compartilhamento de tela encerrado.');
                         return;
