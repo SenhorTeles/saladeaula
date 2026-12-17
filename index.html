@@ -2397,9 +2397,11 @@
                 return (lastKnownUsers||[]).filter(u => {
                     const sid = String(u.sessionId || '');
                     const em = (u.email||'').toLowerCase();
-                    if (mySession && sid && sid === mySession) return false; // eu mesmo (mesma sess?o)
-                    if (!mySession && myEmail && em === myEmail) return false; // fallback
-                    return true; // permite mesma conta em outro dispositivo/aba
+                    if (mySession && sid) return sid !== mySession; // comparar por sess?o quando ambos conhecidos
+                    if (mySession && !sid) return em !== myEmail;
+                    // sem sessionId local: n?o filtrar por e-mail (pode ser mesma conta em outro dispositivo)
+                    // evita auto-conex?o apenas se sobrar 1 e for exatamente o mesmo registro sem sid
+                    return !( !sid && myEmail && em === myEmail && (lastKnownUsers||[]).filter(x => (x.email||'').toLowerCase()===myEmail).length === 1 );
                 });
             }
             function showPtt(on) {
@@ -2434,6 +2436,7 @@
                 /* permite falar mesmo sentado */
                 pttStarting = true;
                 showToast('Ativando microfone...');
+                try { if (!currentSessionId) { await sendPresence(true); } } catch(e) {}
                 try {
                     const stream = await ensureMic();
                     stream.getAudioTracks().forEach(t => { t.enabled = true; });
@@ -2442,7 +2445,7 @@
                     showPtt(true);
                     closePttPeers();
                     const others = getOtherUsers();
-                    console.log('[PTT] start, others=', others.map(o=>o.email));
+                    console.log('[PTT] start', { mySession: String(currentSessionId||localStorage.getItem('sala_session_id')||''), myEmail: (currentUser&&currentUser.email)||'', users: (lastKnownUsers||[]).map(u=>({email:u.email, sessionId:u.sessionId})), others: others.map(o=>({email:o.email, sessionId:o.sessionId})) });
                     if (!others.length) { showToast('Ningu?m online para ouvir agora (outro usu?rio/sess?o precisa estar logado na sala).'); }
                     else { showToast('Microfone ativo. Falando para ' + others.length + ' pessoa(s)...'); }
                     for (const u of others) {
