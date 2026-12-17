@@ -2235,6 +2235,7 @@
                 }
             });
 
+            window.addEventListener('blur', () => { stopPTT(); });
             window.addEventListener('keyup', (e) => {
                 if (e.code === 'Space') { e.preventDefault(); stopPTT(); return; }
                 const k = (e.key || '').toLowerCase();
@@ -2392,7 +2393,7 @@
             }
             async function startPTT() {
                 if (pttActive || pttStarting || !authReady) return;
-                if (isSitting) return; // evita conflito ao digitar/usar UI
+                /* permite falar mesmo sentado */
                 pttStarting = true;
                 try {
                     const stream = await ensureMic();
