@@ -466,8 +466,8 @@
         let standingPos = new THREE.Vector3();
         let standingYaw = 0;
         let standingPitch = 0;
-        const BOARD_TEX_W = 2048;
-        const BOARD_TEX_H = 1280;
+        const BOARD_TEX_W = 2560;
+        const BOARD_TEX_H = 1440;
 
         // Raycaster para desenhar diretamente na lousa 3D
         const raycaster = new THREE.Raycaster();
@@ -2365,13 +2365,15 @@
                 if (vw < 2 || vh < 2) return;
                 liveShareBusy = true;
                 try {
-                    // menor resolução/qualidade para reduzir latência (ao vivo)
-                    const maxW = 800;
+                    // equilíbrio entre qualidade e latência (ao vivo)
+                    const maxW = 1280;
                     const scale = Math.min(1, maxW / vw);
                     liveShareCanvas.width = Math.max(2, Math.round(vw * scale));
                     liveShareCanvas.height = Math.max(2, Math.round(vh * scale));
+                    liveShareCtx.imageSmoothingEnabled = true;
+                    liveShareCtx.imageSmoothingQuality = 'high';
                     liveShareCtx.drawImage(videoEl, 0, 0, liveShareCanvas.width, liveShareCanvas.height);
-                    const blob = await new Promise(resolve => liveShareCanvas.toBlob(resolve, 'image/jpeg', 0.45));
+                    const blob = await new Promise(resolve => liveShareCanvas.toBlob(resolve, 'image/jpeg', 0.78));
                     if (!blob) return;
                     const fd = new FormData();
                     const seq = (++liveShareSeq);
