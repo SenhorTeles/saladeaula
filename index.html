@@ -162,7 +162,7 @@
                     <button id="btn-share-screen" class="bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-sky-200 py-1.5 px-2.5 rounded-lg font-medium transition">Compartilhar Tela</button>
                     <label class="bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 py-1.5 px-2.5 rounded-lg font-medium text-center cursor-pointer transition">
                         Subir Slide
-                        <input id="slide-upload-input" type="file" accept="image/*" class="hidden">
+                        <input id="slide-upload-input" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" class="hidden">
                     </label>
                     <button id="btn-toggle-draw" class="bg-white/5 hover:bg-white/15 border border-white/10 text-slate-200 py-1.5 px-2.5 rounded-lg font-medium transition">Desenhar: OFF</button>
                     <button id="btn-toggle-guide" class="bg-white/5 hover:bg-white/15 border border-white/10 text-slate-200 py-1.5 px-2.5 rounded-lg font-medium transition">Guia Webcam</button>
@@ -1350,7 +1350,7 @@
                     updateBoardTexture();
                 }
             }
-            // slide sincronizado (não sobrescrever quando admin está compartilhando tela)
+            // slide/vídeo sincronizado (não sobrescrever quando admin está compartilhando tela localmente)
             const slideUrl = rs.slideUrl || '';
             if (slideUrl !== lastRoomSlideUrl) {
                 const isMyOwnJustUploaded = isAdmin() && lastRoomSlideUrl === slideUrl;
@@ -1358,26 +1358,49 @@
                     lastRoomSlideUrl = slideUrl;
                     if (slideUrl) {
                         if (!isScreenSharing) {
-                            const applySlideImg = (imgObj) => {
-                                uploadedSlideImg = imgObj;
-                                updateBoardTexture();
-                            };
-                            const img = new Image();
-                            img.crossOrigin = 'anonymous';
-                            img.onload = () => applySlideImg(img);
-                            img.onerror = () => {
-                                const img2 = new Image();
-                                img2.onload = () => applySlideImg(img2);
-                                img2.onerror = () => console.warn('Falha ao carregar slide remoto:', slideUrl);
-                                img2.src = slideUrl;
-                            };
-                            img.src = slideUrl;
+                            const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(slideUrl);
+                            if (isVideo) {
+                                const v = document.getElementById('screen-share-video');
+                                if (v) {
+                                    uploadedSlideImg = null;
+                                    v.srcObject = null;
+                                    v.crossOrigin = 'anonymous';
+                                    v.muted = true;
+                                    v.loop = true;
+                                    v.playsInline = true;
+                                    v.src = slideUrl;
+                                    v.play().catch(() => {});
+                                    isScreenSharing = true; // reutiliza pipeline de renderização de vídeo
+                                    updateBoardTexture();
+                                }
+                            } else {
+                                // garante que vídeo remoto anterior pare
+                                const v = document.getElementById('screen-share-video');
+                                if (v && v.src && !v.srcObject) { v.pause(); v.removeAttribute('src'); v.load(); }
+                                isScreenSharing = false;
+                                const applySlideImg = (imgObj) => {
+                                    uploadedSlideImg = imgObj;
+                                    updateBoardTexture();
+                                };
+                                const img = new Image();
+                                img.crossOrigin = 'anonymous';
+                                img.onload = () => applySlideImg(img);
+                                img.onerror = () => {
+                                    const img2 = new Image();
+                                    img2.onload = () => applySlideImg(img2);
+                                    img2.onerror = () => console.warn('Falha ao carregar slide remoto:', slideUrl);
+                                    img2.src = slideUrl;
+                                };
+                                img.src = slideUrl;
+                            }
                         }
                     } else {
-                        if (!isScreenSharing) {
-                            uploadedSlideImg = null;
-                            updateBoardTexture();
-                        }
+                        // limpar conteúdo remoto
+                        const v = document.getElementById('screen-share-video');
+                        if (v && v.src && !v.srcObject) { v.pause(); v.removeAttribute('src'); v.load(); }
+                        isScreenSharing = false;
+                        uploadedSlideImg = null;
+                        updateBoardTexture();
                     }
                 }
             }
@@ -2340,20 +2363,39 @@
                 }
             });
 
-            // Upload de Imagem / Slide local para a Lousa 3D
+            // Upload de Imagem/Slide/Vídeo local para a Lousa 3D
             document.getElementById('slide-upload-input').addEventListener('change', async (e) => {
-                if(!isAdmin()){ showToast('Apenas o admin pode enviar imagem.'); e.target.value=''; return; }
+                if(!isAdmin()){ showToast('Apenas o admin pode enviar conteúdo.'); e.target.value=''; return; }
                 const file = e.target.files[0];
                 if (!file) { e.target.value = ''; return; }
                 const localUrl = URL.createObjectURL(file);
-                const img = new Image();
-                img.onload = () => {
-                    uploadedSlideImg = img;
-                    isScreenSharing = false;
+                const isVideo = (file.type || '').startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name || '');
+                if (isVideo) {
+                    // Vídeo local: toca nesta máquina; para outros usuários enviamos a URL pública (sync abaixo).
+                    const v = document.getElementById('screen-share-video');
+                    if (v) {
+                        v.muted = true;
+                        v.loop = true;
+                        v.controls = false;
+                        v.srcObject = null;
+                        v.src = localUrl;
+                        v.play().catch(() => {});
+                    }
+                    uploadedSlideImg = null;
+                    isScreenSharing = true;
                     updateBoardTexture();
-                    showToast('Slide projetado na lousa 3D!');
-                };
-                img.src = localUrl;
+                    showToast('Vídeo projetado na lousa (local). Enviando para sincronizar...');
+                } else {
+                    const img = new Image();
+                    img.onload = () => {
+                        uploadedSlideImg = img;
+                        isScreenSharing = false;
+                        const v = document.getElementById('screen-share-video'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); v.srcObject = null; }
+                        updateBoardTexture();
+                        showToast('Slide projetado na lousa 3D!');
+                    };
+                    img.src = localUrl;
+                }
                 // upload para URL pública e sincroniza para os outros usuários
                 try {
                     const fd = new FormData();
@@ -2481,4 +2523,5 @@
     </div>
 </body>
 </html>
+
 
