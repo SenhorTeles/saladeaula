@@ -2191,7 +2191,7 @@
                 // Push-to-talk: segurar ESPA?O fala para todos
                 if (e.code === 'Space') {
                     e.preventDefault();
-                    if (!e.repeat) startPTT();
+                    if (!e.repeat) if (window.startPTT) window.startPTT();
                     return;
                 }
 
@@ -2238,9 +2238,9 @@
                 }
             });
 
-            window.addEventListener('blur', () => { stopPTT(); });
+            window.addEventListener('blur', () => { if (window.stopPTT) window.stopPTT(); });
             window.addEventListener('keyup', (e) => {
-                if (e.code === 'Space') { e.preventDefault(); stopPTT(); return; }
+                if (e.code === 'Space') { e.preventDefault(); if (window.stopPTT) window.stopPTT(); return; }
                 const k = (e.key || '').toLowerCase();
                 if (k === 'w' || e.key === 'ArrowUp') player.keys.forward = false;
                 if (k === 's' || e.key === 'ArrowDown') player.keys.backward = false;
@@ -2507,6 +2507,9 @@
                     for (const sig of sigs) await handleSignal(sig);
                 } catch(e) { /* silencioso */ }
             }
+            window.startPTT = startPTT;
+            window.stopPTT = stopPTT;
+            window.pollSignals = pollSignals;
 
             async function stopLiveScreenShare(broadcast=true) {
                 if (liveShareInterval) { clearInterval(liveShareInterval); liveShareInterval = null; }
