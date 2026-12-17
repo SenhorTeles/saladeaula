@@ -1352,33 +1352,34 @@
             }
             // slide sincronizado (não sobrescrever quando admin está compartilhando tela)
             const slideUrl = rs.slideUrl || '';
-            if (slideUrl && slideUrl !== lastRoomSlideUrl) {
-                // evita sobrescrever o preview local do próprio admin enquanto uploada
+            if (slideUrl !== lastRoomSlideUrl) {
                 const isMyOwnJustUploaded = isAdmin() && lastRoomSlideUrl === slideUrl;
                 if (!isMyOwnJustUploaded) {
                     lastRoomSlideUrl = slideUrl;
-                    if (!isScreenSharing) {
-                        const applySlideImg = (imgObj) => {
-                            uploadedSlideImg = imgObj;
+                    if (slideUrl) {
+                        if (!isScreenSharing) {
+                            const applySlideImg = (imgObj) => {
+                                uploadedSlideImg = imgObj;
+                                updateBoardTexture();
+                            };
+                            const img = new Image();
+                            img.crossOrigin = 'anonymous';
+                            img.onload = () => applySlideImg(img);
+                            img.onerror = () => {
+                                const img2 = new Image();
+                                img2.onload = () => applySlideImg(img2);
+                                img2.onerror = () => console.warn('Falha ao carregar slide remoto:', slideUrl);
+                                img2.src = slideUrl;
+                            };
+                            img.src = slideUrl;
+                        }
+                    } else {
+                        if (!isScreenSharing) {
+                            uploadedSlideImg = null;
                             updateBoardTexture();
-                        };
-                        const img = new Image();
-                        img.crossOrigin = 'anonymous';
-                        img.onload = () => applySlideImg(img);
-                        img.onerror = () => {
-                            const img2 = new Image();
-                            img2.onload = () => applySlideImg(img2);
-                            img2.onerror = () => console.warn('Falha ao carregar slide remoto:', slideUrl);
-                            img2.src = slideUrl;
-                        };
-                        img.src = slideUrl;
+                        }
                     }
                 }
-            }
-            // limpa slide quando removido
-            if (!slideUrl && lastRoomSlideUrl && !isScreenSharing) {
-                // só limpa para não-admin; admin controla
-                if (!isAdmin()) { uploadedSlideImg = null; lastRoomSlideUrl = ''; updateBoardTexture(); }
             }
         }
 
@@ -2282,18 +2283,21 @@
             const btn = document.querySelector('.screen-mode-btn[data-screen="'+boardMode+'"]');
             if(btn){ btn.classList.remove('bg-white/5', 'border-white/10', 'text-slate-200'); btn.classList.add('bg-amber-500/25', 'border-amber-400/60', 'text-amber-100'); }
             updateBoardTexture();
-        }document.querySelectorAll('.screen-mode-btn').forEach(btn => {
+        }
+
+        document.querySelectorAll('.screen-mode-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     if(!isAdmin()){ showToast('Apenas o admin pode controlar a lousa.'); return; }
                     boardMode = btn.dataset.screen;
                     uploadedSlideImg = null;
+                    lastRoomSlideUrl = '';
                     isScreenSharing = false;
                     if (videoEl.srcObject) {
                         videoEl.srcObject.getTracks().forEach(tr => tr.stop());
                         videoEl.srcObject = null;
                     }
                     updateBoardTexture();
-                    postRoomState({boardMode: boardMode});
+                    postRoomState({boardMode: boardMode, slideUrl: ''});
 
                     document.querySelectorAll('.screen-mode-btn').forEach(b => {
                         b.classList.remove('bg-white/15', 'border-sky-400/60', 'text-white');
@@ -2333,7 +2337,7 @@
             document.getElementById('slide-upload-input').addEventListener('change', async (e) => {
                 if(!isAdmin()){ showToast('Apenas o admin pode enviar imagem.'); e.target.value=''; return; }
                 const file = e.target.files[0];
-                if (!file) return;
+                if (!file) { e.target.value = ''; return; }
                 const localUrl = URL.createObjectURL(file);
                 const img = new Image();
                 img.onload = () => {
@@ -2366,6 +2370,8 @@
                     }
                 } catch (err) {
                     console.warn('Erro ao enviar slide:', err);
+                } finally {
+                    e.target.value = '';
                 }
             });
 
