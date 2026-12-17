@@ -2312,16 +2312,22 @@
             document.getElementById('btn-share-screen').addEventListener('click', async () => {
                 if(!isAdmin()){ showToast('Apenas o admin pode compartilhar tela.'); return; }
                 try {
+                    if (!window.isSecureContext) {
+                        showToast('Compartilhamento de tela requer HTTPS (contexto seguro). Use um endereço HTTPS.');
+                        return;
+                    }
                     if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-                        showToast('Compartilhamento de tela indisponÃ­vel neste navegador/preview.');
+                        showToast('Compartilhamento de tela indisponível neste navegador.');
                         return;
                     }
                     const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
                     videoEl.srcObject = stream;
                     await videoEl.play();
                     uploadedSlideImg = null;
+                    lastRoomSlideUrl = '';
                     isScreenSharing = true;
-                    showToast('Tela projetada na lousa 3D!');
+                    updateBoardTexture();
+                    showToast('Tela projetada na lousa 3D! (apenas local nesta máquina)');
 
                     stream.getVideoTracks()[0].addEventListener('ended', () => {
                         isScreenSharing = false;
@@ -2329,7 +2335,8 @@
                         updateBoardTexture();
                     });
                 } catch (err) {
-                    showToast('Compartilhamento cancelado ou bloqueado pelo ambiente.');
+                    console.warn('Screen share error:', err);
+                    showToast('Compartilhamento cancelado ou não permitido.');
                 }
             });
 
