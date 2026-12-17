@@ -1260,10 +1260,11 @@
             const activeIds = new Set();
             const myEmail = (currentUser && (currentUser.email || currentUser.Email) || '').toLowerCase();
             users.forEach(u => {
-                const uid = u.sessionId || u.email || Math.random().toString(36).slice(2);
+                const uid = String(u.sessionId || u.email || Math.random().toString(36).slice(2));
                 const uEmail = String(u.email || '').toLowerCase();
-                if (currentSessionId && uid === currentSessionId) return;
-                if (myEmail && uEmail && myEmail === uEmail) return; // nunca renderizar a si mesmo
+                // Filtrar apenas a si mesmo (mesma sessão). Não filtrar por e-mail para permitir
+                // dois dispositivos/abas da mesma conta (útil para testes).
+                if (currentSessionId && uid === String(currentSessionId)) return;
                 activeIds.add(uid);
 
                 const baseY = u.sentado ? 0 : 0; // robô fica no chão; sentado já é representado pela pose/posição
