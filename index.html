@@ -1218,7 +1218,7 @@
         async function sendPresence(forced = false) {
             if (!authReady) return;
             const now = Date.now();
-            if (!forced && now - lastPresenceSentAt < 800) return;
+            if (!forced && now - lastPresenceSentAt < 250) return;
             lastPresenceSentAt = now;
             try {
                 const body = {
@@ -1291,7 +1291,7 @@
                 } catch (e) {
                     // Ignorar falhas temporárias
                 }
-            }, 1500);
+            }, 500);
         }
 
         function normalizeAngle(a) {
@@ -1336,7 +1336,7 @@
                         prevPitch: npitch,
                         targetPitch: npitch,
                         lastUpdate: now,
-                        interval: 1000
+                        interval: 600
                     };
                     remoteAvatars.set(uid, entry);
                 } else {
@@ -1351,10 +1351,10 @@
                         const currentYaw = entry.prevYaw + normalizeAngle(entry.targetYaw - entry.prevYaw) * tPrev;
                         const currentPitch = (entry.prevPitch || 0) + ((entry.targetPitch || 0) - (entry.prevPitch || 0)) * tPrev;
 
-                        const elapsed = Math.max(120, now - entry.lastUpdate);
+                        const elapsed = Math.max(80, now - entry.lastUpdate);
                         // Intervalo de transição levemente maior que o intervalo real de atualização
                         // para esconder jitter e manter movimento contínuo entre snapshots.
-                        entry.interval = Math.min(2200, Math.max(500, elapsed * 1.1));
+                        entry.interval = Math.min(1200, Math.max(220, elapsed * 1.15));
                         entry.lastUpdate = now;
                         entry.prevPos.copy(currentPos);
                         entry.targetPos.copy(newTarget);
