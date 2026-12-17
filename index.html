@@ -412,13 +412,13 @@
 
         // Estado de movimentaÃ§Ã£o em primeira pessoa (FPS)
         const player = {
-            pos: new THREE.Vector3(0.0, 1.62, 4.5),
+            pos: new THREE.Vector3(0.0, 1.38, 4.5),
             vel: new THREE.Vector3(0, 0, 0),
             yaw: 0,           // Olhando diretamente para a parede frontal (Z-)
             pitch: 0.02,
-            eyeHeight: 1.62,
-            standHeight: 1.62,
-            crouchHeight: 1.18,
+            eyeHeight: 1.38,
+            standHeight: 1.38,
+            crouchHeight: 0.95,
             isCrouching: false,
             bobTimer: 0,
             radius: 0.34,     // Raio do corpo do jogador
@@ -1358,13 +1358,19 @@
                 if (!isMyOwnJustUploaded) {
                     lastRoomSlideUrl = slideUrl;
                     if (!isScreenSharing) {
-                        const img = new Image();
-                        img.crossOrigin = 'anonymous';
-                        img.onload = () => {
-                            uploadedSlideImg = img;
+                        const applySlideImg = (imgObj) => {
+                            uploadedSlideImg = imgObj;
                             updateBoardTexture();
                         };
-                        img.onerror = () => { console.warn('Falha ao carregar slide remoto:', slideUrl); };
+                        const img = new Image();
+                        img.crossOrigin = 'anonymous';
+                        img.onload = () => applySlideImg(img);
+                        img.onerror = () => {
+                            const img2 = new Image();
+                            img2.onload = () => applySlideImg(img2);
+                            img2.onerror = () => console.warn('Falha ao carregar slide remoto:', slideUrl);
+                            img2.src = slideUrl;
+                        };
                         img.src = slideUrl;
                     }
                 }
@@ -1891,7 +1897,7 @@
         function standUp() { if (!isSitting) return; isSitting=false; activeDeskPos=null; activeDeskId=''; player.pos.copy(standingPos); player.yaw=standingYaw; player.pitch=standingPitch; const sh=document.getElementById('sitting-hud'); if(sh) sh.classList.add('hidden'); showToast('Voce levantou da cadeira.'); sendPresence(true); }
 
         function resetPlayerPosition() {
-            player.pos.set(0.0, 1.62, 4.5);
+            player.pos.set(0.0, 1.38, 4.5);
             player.vel.set(0, 0, 0);
             player.yaw = 0;
             player.pitch = 0.02;
