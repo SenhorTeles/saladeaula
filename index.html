@@ -2458,6 +2458,7 @@
                         }
                     } else {
                         console.warn('[PTT] state refresh falhou', rr.status);
+                        if (rr.status === 401) { showToast('Sess?o expirada. Recarregue (Ctrl+F5) e fa?a login novamente.'); pttStarting=false; return; }
                     }
                 } catch(e) { console.warn('[PTT] state refresh erro', e); }
                 try {
