@@ -2416,9 +2416,16 @@
                 pttPeers.clear();
                 pendingIce.clear();
             }
-            async function postSignal(toEmail, kind, payload) {
+            async function postSignal(toUser, kind, payload) {
                 try {
-                    await apiFetch('/api/sala-aula/signal', { method:'POST', body: JSON.stringify({ salaSlug: ROOM_SLUG, toEmail, kind, payload }) });
+                    const body = { salaSlug: ROOM_SLUG, kind, payload, fromSessionId: (currentSessionId || localStorage.getItem('sala_session_id') || '') };
+                    if (toUser && typeof toUser === 'object') {
+                        body.toEmail = (toUser.email||'').toLowerCase();
+                        body.toSessionId = toUser.sessionId || '';
+                    } else {
+                        body.toEmail = (toUser||'').toLowerCase();
+                    }
+                    await apiFetch('/api/sala-aula/signal', { method:'POST', body: JSON.stringify(body) });
                 } catch(e) { console.warn('signal fail', e); }
             }
             async function startPTT() {
@@ -2426,26 +2433,33 @@
                 if (!authReady) { showToast('Fa?a login para falar.'); return; }
                 /* permite falar mesmo sentado */
                 pttStarting = true;
+                showToast('Ativando microfone...');
                 try {
                     const stream = await ensureMic();
+                    stream.getAudioTracks().forEach(t => { t.enabled = true; });
+                    console.log('[PTT] mic tracks', stream.getAudioTracks().map(t=>({enabled:t.enabled, muted:t.muted, readyState:t.readyState, label:t.label})));
                     pttActive = true;
                     showPtt(true);
                     closePttPeers();
                     const others = getOtherUsers();
+                    console.log('[PTT] start, others=', others.map(o=>o.email));
                     if (!others.length) { showToast('Ningu?m online para ouvir agora (outro usu?rio/sess?o precisa estar logado na sala).'); }
+                    else { showToast('Microfone ativo. Falando para ' + others.length + ' pessoa(s)...'); }
                     for (const u of others) {
                         const email = (u.email||'').toLowerCase();
                         if (!email) continue;
                         const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
                         pttPeers.set(email, pc);
-                        stream.getAudioTracks().forEach(t => pc.addTrack(t, stream));
-                        pc.onicecandidate = (ev) => { if (ev.candidate) postSignal(email, 'ice', ev.candidate); };
+                        stream.getAudioTracks().forEach(t => { t.enabled = true; pc.addTrack(t, stream); });
+                        pc.onicecandidate = (ev) => { if (ev.candidate) postSignal(u, 'ice', ev.candidate); };
                         pc.onconnectionstatechange = () => {
+                            console.log('[PTT] pc state', email, pc.connectionState);
                             if (['failed','disconnected','closed'].includes(pc.connectionState)) { try{pc.close();}catch(e){} pttPeers.delete(email); }
                         };
-                        const offer = await pc.createOffer();
+                        const offer = await pc.createOffer({ offerToReceiveAudio: false });
                         await pc.setLocalDescription(offer);
-                        await postSignal(email, 'offer', { sdp: pc.localDescription });
+                        await postSignal(u, 'offer', { sdp: pc.localDescription });
+                        console.log('[PTT] offer sent to', email, u.sessionId||'');
                     }
                 } catch (err) {
                     console.warn('PTT start error', err);
@@ -2464,7 +2478,7 @@
                 showPtt(false);
                 // avisa os outros para fechar audio
                 const others = getOtherUsers();
-                for (const u of others) { const email=(u.email||'').toLowerCase(); if(email) postSignal(email,'ptt-stop',{}); }
+                for (const u of others) { const email=(u.email||'').toLowerCase(); if(email) postSignal(u,'ptt-stop',{}); }
                 closePttPeers();
                 if (localMicStream) {
                     try { localMicStream.getTracks().forEach(t => t.stop()); } catch(e){}
@@ -2490,8 +2504,9 @@
                             el.muted = false;
                             const p = el.play(); if (p && p.catch) p.catch(()=>{ showToast('Clique na tela para ouvir o áudio.'); const retry=()=>{ el.play().catch(()=>{}); window.removeEventListener('pointerdown',retry); window.removeEventListener('keydown',retry); }; window.addEventListener('pointerdown',retry,{once:true}); window.addEventListener('keydown',retry,{once:true}); });
                             showToast((sig.fromNome || from) + ' está falando...');
+                            console.log('[PTT] audio track received from', from);
                         };
-                        pc.onicecandidate = (ev) => { if (ev.candidate) postSignal(from, 'ice', ev.candidate); };
+                        pc.onicecandidate = (ev) => { if (ev.candidate) postSignal({email:from, sessionId:sig.fromSessionId||''}, 'ice', ev.candidate); };
                         pc.onconnectionstatechange = () => {
                             if (['failed','disconnected','closed'].includes(pc.connectionState)) {
                                 const el = remoteAudioEls.get(from); if (el){ try{el.srcObject=null; el.remove();}catch(e){} remoteAudioEls.delete(from); }
@@ -2505,7 +2520,8 @@
                         pendingIce.delete(from);
                         const answer = await pc.createAnswer();
                         await pc.setLocalDescription(answer);
-                        await postSignal(from, 'answer', { sdp: pc.localDescription });
+                        await postSignal({email:from, sessionId:sig.fromSessionId||''}, 'answer', { sdp: pc.localDescription });
+                        console.log('[PTT] answer sent to', from);
                     } catch(e) { console.warn('handle offer error', e); }
                 } else if (sig.kind === 'answer') {
                     const pc = pttPeers.get(from);
@@ -2535,7 +2551,8 @@
             }
             async function pollSignals() {
                 try {
-                    const r = await apiFetch('/api/sala-aula/signals?salaSlug=' + encodeURIComponent(ROOM_SLUG), { method:'GET' });
+                    const sid = encodeURIComponent(currentSessionId || localStorage.getItem('sala_session_id') || '');
+                    const r = await apiFetch('/api/sala-aula/signals?salaSlug=' + encodeURIComponent(ROOM_SLUG) + '&sessionId=' + sid, { method:'GET' });
                     if (!r.ok) return;
                     const data = await r.json().catch(()=>null);
                     const sigs = (data && data.signals) || [];
