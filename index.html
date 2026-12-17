@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
@@ -1443,20 +1443,23 @@
                 // Base: interpolação entre snapshots (suave)
                 const basePos = new THREE.Vector3().lerpVectors(entry.prevPos, entry.targetPos, Math.min(1, t));
 
-                // Dead-reckoning leve: após passar do snapshot, continua um pouco na direção/velocidade
-                // para evitar "anda -> para -> anda" (sensação de lag entre updates).
+                // Dead-reckoning: continua no sentido da velocidade entre snapshots
+                // para evitar ""anda -> para -> anda"" (sensação de lag).
                 let renderPos = basePos.clone();
-                if (t >= 1 && entry.vel) {
-                    const extraSec = Math.min(0.22, (elapsedMs - interval) / 1000); // limita extrapolação
-                    if (extraSec > 0) {
-                        renderPos.addScaledVector(entry.vel, extraSec);
-                        // amortecimento suave da velocidade durante extrapolação
-                        const damp = Math.max(0, 1 - dt * 3.5);
+                if (entry.vel) {
+                    if (t >= 1) {
+                        const extraSec = Math.min(0.8, (elapsedMs - interval) / 1000); // extrapola mais para não congelar
+                        if (extraSec > 0) {
+                            renderPos.addScaledVector(entry.vel, extraSec);
+                        }
+                        // amortecimento bem suave para não travar bruscamente
+                        const damp = Math.max(0, 1 - dt * 1.2);
                         entry.vel.multiplyScalar(damp);
+                    } else {
+                        // durante interpolação mantém parte da inércia para fluidez
+                        renderPos.addScaledVector(entry.vel, Math.min(0.06, (1 - t) * dt * 0.5));
+                        entry.vel.multiplyScalar(Math.max(0, 1 - dt * 0.5));
                     }
-                } else if (t < 1 && entry.vel) {
-                    // enquanto interpola, suaviza a velocidade para convergir ao destino
-                    entry.vel.multiplyScalar(Math.max(0, 1 - dt * 1.5));
                 }
 
                 // Suaviza visualmente para evitar micro-solavancos ao chegar snapshot novo
