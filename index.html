@@ -2331,16 +2331,82 @@
                 });
             });
 
-            // Compartilhar Tela na Lousa 3D
+            // Compartilhar Tela na Lousa 3D (transmissão ao vivo por frames para todos)
+            let liveShareInterval = null;
+            let liveShareBusy = false;
+            let liveShareSeq = 0;
+            let isLiveSharingLocal = false;
+            const liveShareCanvas = document.createElement('canvas');
+            const liveShareCtx = liveShareCanvas.getContext('2d');
+
+            async function stopLiveScreenShare(broadcast=true) {
+                if (liveShareInterval) { clearInterval(liveShareInterval); liveShareInterval = null; }
+                liveShareBusy = false;
+                isLiveSharingLocal = false;
+                isScreenSharing = false;
+                lastRoomSlideUrl = '';
+                if (videoEl.srcObject) {
+                    try { videoEl.srcObject.getTracks().forEach(tr => tr.stop()); } catch(_) {}
+                    videoEl.srcObject = null;
+                }
+                videoEl.pause();
+                videoEl.removeAttribute('src');
+                videoEl.load();
+                updateBoardTexture();
+                if (broadcast && isAdmin()) {
+                    try { await postRoomState({ boardMode: boardMode || 'white', slideUrl: '', slideNome: '', screenShareAtivo: false }); } catch(_) {}
+                }
+            }
+
+            async function pushLiveFrame() {
+                if (liveShareBusy || !isScreenSharing || !videoEl.srcObject) return;
+                const vw = videoEl.videoWidth || 0;
+                const vh = videoEl.videoHeight || 0;
+                if (vw < 2 || vh < 2) return;
+                liveShareBusy = true;
+                try {
+                    const maxW = 960;
+                    const scale = Math.min(1, maxW / vw);
+                    liveShareCanvas.width = Math.max(2, Math.round(vw * scale));
+                    liveShareCanvas.height = Math.max(2, Math.round(vh * scale));
+                    liveShareCtx.drawImage(videoEl, 0, 0, liveShareCanvas.width, liveShareCanvas.height);
+                    const blob = await new Promise(resolve => liveShareCanvas.toBlob(resolve, 'image/jpeg', 0.62));
+                    if (!blob) return;
+                    const fd = new FormData();
+                    const seq = (++liveShareSeq);
+                    fd.append('file', blob, `live-${seq}.jpg`);
+                    fd.append('folder', 'saladeaula-live');
+                    const up = await apiFetch('/api/upload', { method: 'POST', body: fd, isFormData: true });
+                    if (up.ok) {
+                        const data = await up.json().catch(() => null);
+                        const publicUrl = data && (data.url || data.secure_url || data.location || (data.data && data.data.url));
+                        if (publicUrl) {
+                            lastRoomSlideUrl = publicUrl;
+                            await postRoomState({ boardMode: boardMode || 'white', slideUrl: publicUrl, slideNome: 'screen-live.jpg', screenShareAtivo: true });
+                        }
+                    }
+                } catch (err) {
+                    console.warn('Live frame error:', err);
+                } finally {
+                    liveShareBusy = false;
+                }
+            }
+
             document.getElementById('btn-share-screen').addEventListener('click', async () => {
                 if(!isAdmin()){ showToast('Apenas o admin pode compartilhar tela.'); return; }
                 try {
                     if (!window.isSecureContext) {
-                        showToast('Compartilhamento de tela requer HTTPS (contexto seguro). Use um endereço HTTPS.');
+                        showToast('Compartilhamento de tela requer HTTPS. Abra a sala em HTTPS.');
                         return;
                     }
                     if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
                         showToast('Compartilhamento de tela indisponível neste navegador.');
+                        return;
+                    }
+                    // se já está compartilhando, para
+                    if (isScreenSharing && liveShareInterval) {
+                        await stopLiveScreenShare(true);
+                        showToast('Compartilhamento de tela encerrado.');
                         return;
                     }
                     const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
@@ -2349,13 +2415,15 @@
                     uploadedSlideImg = null;
                     lastRoomSlideUrl = '';
                     isScreenSharing = true;
+                    isLiveSharingLocal = true;
                     updateBoardTexture();
-                    showToast('Tela projetada na lousa 3D! (apenas local nesta máquina)');
-
-                    stream.getVideoTracks()[0].addEventListener('ended', () => {
-                        isScreenSharing = false;
-                        videoEl.srcObject = null;
-                        updateBoardTexture();
+                    showToast('Transmitindo sua tela ao vivo para a sala...');
+                    // envia frames periodicamente para os outros (usa pipeline de slide/sync já existente)
+                    await pushLiveFrame();
+                    liveShareInterval = setInterval(pushLiveFrame, 1500);
+                    stream.getVideoTracks()[0].addEventListener('ended', async () => {
+                        await stopLiveScreenShare(true);
+                        showToast('Compartilhamento de tela encerrado.');
                     });
                 } catch (err) {
                     console.warn('Screen share error:', err);
