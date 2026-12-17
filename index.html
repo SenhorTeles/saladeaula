@@ -1,1 +1,2850 @@
-utf8
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Salinha Biblioteca 3D â€” Modo Jogo (FPS)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonte Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #090706;
+            font-family: 'Inter', sans-serif;
+            color: #f8fafc;
+        }
+
+        /* Canvas 3D em tela cheia */
+        #bg-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            z-index: 0;
+            cursor: grab;
+        }
+
+        #bg-canvas:active {
+            cursor: grabbing;
+        }
+
+        #bg-canvas.fps-active {
+            cursor: none;
+        }
+
+        /* Vinheta cinematogrÃ¡fica sutil */
+        .vignette-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 5;
+            background: radial-gradient(
+                circle at 50% 50%,
+                rgba(10, 8, 7, 0.0) 45%,
+                rgba(10, 8, 7, 0.28) 80%,
+                rgba(6, 5, 5, 0.65) 100%
+            );
+        }
+
+        /* Painel de controle flutuante estilo glass */
+        .studio-glass {
+            background: rgba(15, 16, 22, 0.78);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+        }
+
+        /* Mira central discreta no modo FPS */
+        #fps-crosshair {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 8px;
+            height: 8px;
+            transform: translate(-50%, -50%);
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.85);
+            box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.45);
+            pointer-events: none;
+            z-index: 20;
+            transition: opacity 0.2s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- =========================================================
+         CANVAS 3D (THREE.JS) â€” SALINHA BIBLIOTECA FPS
+    ========================================================== -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- VÃ­deo oculto usado como textura 3D no compartilhamento de tela -->
+    <video id="screen-share-video" autoplay playsinline muted class="hidden"></video>
+
+    <!-- Vinheta cinematogrÃ¡fica -->
+    <div class="vignette-overlay"></div>
+
+    <!-- Ponto de mira central discreto (visÃ­vel no modo Pointer Lock) -->
+    <div id="fps-crosshair" class="opacity-0"></div>
+    <div id="ptt-indicator" class="hidden fixed bottom-20 right-4 z-30 studio-glass px-3.5 py-2 rounded-full text-[11px] text-emerald-200 border border-emerald-400/40 bg-emerald-500/15 shadow-lg">??? Falando... (solte ESPA?O)</div>
+
+    <!-- =========================================================
+         GUIA OPCIONAL DE WEBCAM (ESQUERDA)
+    ========================================================== -->
+    <div id="stage-layout" class="fixed inset-0 z-10 pointer-events-none flex items-center justify-between px-4 sm:px-8 lg:px-12 py-4 sm:py-6">
+        <div class="w-full lg:w-[38%] h-full flex flex-col justify-center items-start relative">
+            <div id="webcam-guide" class="hidden w-full h-full max-h-[76vh] rounded-2xl border-2 border-dashed border-sky-400/50 bg-sky-500/5 flex flex-col items-center justify-center text-center p-4 transition-all">
+                <svg class="w-10 h-10 text-sky-400/70 mb-2" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                </svg>
+                <span class="text-xs sm:text-sm font-semibold text-sky-300/90 tracking-wide uppercase">Ãrea da Webcam (OBS)</span>
+                <span class="text-[11px] text-slate-300/70 mt-1">Posicione sua cÃ¢mera com recorte aqui</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barra flutuante de cores (visÃ­vel apenas quando o modo Desenhar estÃ¡ ON) -->
+    <div id="draw-toolbar" class="hidden fixed top-4 right-4 z-30 flex items-center gap-1.5 studio-glass px-3 py-2 rounded-full">
+        <span class="text-[11px] font-semibold text-slate-300 mr-1">Caneta:</span>
+        <button data-color="#0f172a" class="draw-color-btn w-5 h-5 rounded-full bg-slate-900 border-2 border-white ring-2 ring-sky-400" title="Preto"></button>
+        <button data-color="#ef4444" class="draw-color-btn w-5 h-5 rounded-full bg-red-500 border border-white/40" title="Vermelho"></button>
+        <button data-color="#2563eb" class="draw-color-btn w-5 h-5 rounded-full bg-blue-600 border border-white/40" title="Azul"></button>
+        <button data-color="#10b981" class="draw-color-btn w-5 h-5 rounded-full bg-emerald-500 border border-white/40" title="Verde"></button>
+        <button data-color="#f8fafc" class="draw-color-btn w-5 h-5 rounded-full bg-white border border-slate-400" title="Branco"></button>
+        <button id="clear-draw-btn" class="ml-1.5 text-[11px] font-semibold text-slate-200 hover:text-white bg-white/10 hover:bg-white/20 px-2.5 py-0.5 rounded-full transition">Limpar</button>
+    </div>
+
+    <!-- =========================================================
+         BARRA DE CONTROLES DO ESTÃšDIO (CANTO INFERIOR ESQUERDO)
+    ========================================================== -->
+    <div id="studio-controls" class="fixed bottom-4 left-4 z-30 flex flex-col items-start gap-2 transition-all duration-300">
+        <!-- Painel ExpansÃ­vel de PersonalizaÃ§Ã£o -->
+        <div id="settings-drawer" class="hidden studio-glass rounded-2xl p-4 w-80 max-w-[calc(100vw-2rem)] text-xs text-slate-200 space-y-3.5">
+            <div class="flex items-center justify-between border-b border-white/10 pb-2">
+                <span class="font-bold text-sm text-white flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                    Salinha Biblioteca 3D
+                </span>
+                <button id="close-drawer-btn" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/10 transition" title="Fechar">âœ•</button>
+            </div>
+
+            <!-- Modo da Lousa -->
+            <div>
+                <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Fundo da Lousa 3D</label>
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button data-screen="white" class="screen-mode-btn bg-white/15 text-white border border-sky-400/60 py-1.5 px-2 rounded-lg font-medium transition">Branco</button>
+                    <button data-screen="chroma" class="screen-mode-btn bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 py-1.5 px-2 rounded-lg font-medium transition">Chroma</button>
+                    <button data-screen="dark" class="screen-mode-btn bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 py-1.5 px-2 rounded-lg font-medium transition">Escuro</button>
+                </div>
+            </div>
+
+            <!-- Ferramentas de Aula -->
+            <div>
+                <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">ConteÃºdo na Lousa</label>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button id="btn-share-screen" class="bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-sky-200 py-1.5 px-2.5 rounded-lg font-medium transition">Compartilhar Tela</button>
+                    <label class="bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 py-1.5 px-2.5 rounded-lg font-medium text-center cursor-pointer transition">
+                        Subir Slide
+                        <input id="slide-upload-input" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" class="hidden">
+                    </label>
+                    <button id="btn-toggle-draw" class="bg-white/5 hover:bg-white/15 border border-white/10 text-slate-200 py-1.5 px-2.5 rounded-lg font-medium transition">Desenhar: OFF</button>
+                    <button id="btn-toggle-guide" class="bg-white/5 hover:bg-white/15 border border-white/10 text-slate-200 py-1.5 px-2.5 rounded-lg font-medium transition">Guia Webcam</button>
+                </div>
+            </div>
+
+            <!-- IluminaÃ§Ã£o da Biblioteca 3D -->
+            <div>
+                <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Clima da Biblioteca 3D</label>
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button data-theme="warm" class="theme-btn bg-amber-500/25 border border-amber-400/60 text-amber-100 py-1.5 px-2 rounded-lg font-medium transition">ClÃ¡ssica</button>
+                    <button data-theme="cyber" class="theme-btn bg-white/5 hover:bg-white/15 border border-white/10 text-slate-200 py-1.5 px-2 rounded-lg font-medium transition">Tech IA</button>
+                    <button data-theme="midnight" class="theme-btn bg-white/5 hover:bg-white/15 border border-white/10 text-slate-200 py-1.5 px-2 rounded-lg font-medium transition">Noturna</button>
+                </div>
+            </div>
+
+            <!-- PosiÃ§Ã£o do Jogador -->
+            <div class="flex items-center justify-between gap-2 pt-1 border-t border-white/10">
+                <button id="btn-reset-camera" class="w-full bg-white/5 hover:bg-white/15 border border-white/10 py-1.5 px-2 rounded-lg text-slate-200 transition">Resetar PosiÃ§Ã£o (R)</button>
+            </div>
+        </div>
+
+        <!-- BotÃµes RÃ¡pidos Compactos -->
+        <div class="flex flex-wrap items-center gap-2">
+            <button id="open-drawer-btn" class="studio-glass hover:bg-white/15 text-slate-100 text-xs font-semibold px-3.5 py-2 rounded-full flex items-center gap-2 transition shadow-lg">
+                <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <span>EstÃºdio</span>
+            </button>
+
+            <button id="btn-enter-fps" class="studio-glass hover:bg-amber-500/25 border-amber-400/40 text-amber-200 text-xs font-semibold px-3.5 py-2 rounded-full flex items-center gap-1.5 transition shadow-lg">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                <span>Andar na Sala (FPS)</span>
+            </button>
+
+            <button id="btn-hide-ui" class="studio-glass hover:bg-white/15 text-slate-300 hover:text-white text-xs font-medium px-3 py-2 rounded-full transition" title="Ocultar HUD e controles (Tecla H)">
+                Modo OBS (H)
+            </button>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         HUD DISCRETO ESTILO JOGO (CANTO INFERIOR DIREITO)
+    ========================================================== -->
+    <div id="game-hud" class="fixed bottom-4 right-4 z-20 hidden sm:flex items-center gap-2 studio-glass px-3.5 py-2 rounded-full text-[11px] text-slate-300 transition-all duration-300 pointer-events-none">
+        <span><strong class="text-white">WASD</strong>: Andar</span>
+        <span class="text-slate-500">â€¢</span>
+        <span><strong class="text-white">Mouse</strong>: Olhar</span>
+        <span class="text-slate-500">â€¢</span>
+        <span><strong class="text-white">C</strong>: Agachar</span>
+        <span class="text-slate-500">â€¢</span>
+        <span><strong class="text-white">ESPA?O</strong>: Falar (segurar)</span>
+        <span class="text-slate-500">â€¢</span>
+        <span><strong class="text-white">H</strong>: Ocultar HUD</span>
+    </div>
+
+    <!-- Mensagem Toast (substitui alert) -->
+    <div id="toast-box" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 studio-glass text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+    <!-- Prompt para Sentar -->
+    <div id="seat-prompt" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-30 studio-glass text-amber-300 text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-full shadow-lg transition-all pointer-events-none">
+        Pressione <strong class="text-white">E</strong> para escolher mesa â€¢ <strong class="text-white">Q</strong> para expandir/minimizar monitor
+    </div>
+
+    <!-- HUD de Sentado -->
+    <div id="sitting-hud" class="hidden fixed bottom-16 left-1/2 -translate-x-1/2 z-30 studio-glass text-slate-200 text-xs px-4 py-2 rounded-full shadow-lg pointer-events-none">
+        Sentado na mesa â€¢ Pressione <strong class="text-white">E</strong> ou <strong class="text-white">WASD</strong> para levantar
+    </div>
+
+    <!-- Modal de Escolha de Mesa -->
+    <div id="desk-select-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="studio-glass rounded-3xl max-w-2xl w-full p-6 border border-white/20 shadow-2xl flex flex-col gap-5">
+            <div class="flex items-center justify-between pb-3 border-b border-white/15">
+                <div>
+                    <h2 class="text-white font-bold text-lg flex items-center gap-2">
+                        <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+                        Escolha sua Mesa de Aluno
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Selecione qualquer mesa da sala para sentar instantaneamente e monitorar a lousa.</p>
+                </div>
+                <button id="close-desk-modal-btn" class="text-slate-400 hover:text-white bg-white/10 hover:bg-white/20 w-8 h-8 rounded-full flex items-center justify-center transition">âœ•</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[60vh] overflow-y-auto pr-1">
+                <!-- Lado Esquerdo -->
+                <div class="bg-black/40 border border-white/10 rounded-2xl p-4 flex flex-col gap-3">
+                    <span class="text-xs font-bold text-sky-400 uppercase tracking-wider">Lado Esquerdo</span>
+                    <div class="grid grid-cols-1 gap-2">
+                        <button onclick="sitAtDesk(-2.9, -1.2)" class="desk-btn text-left p-3 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition flex items-center justify-between">
+                            <div>
+                                <strong class="text-white text-xs block">Fileira Frente â€¢ Esquerda</strong>
+                                <span class="text-[11px] text-slate-400">PrÃ³ximo Ã  lousa e professor</span>
+                            </div>
+                            <span class="text-xs text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-lg">Sentar</span>
+                        </button>
+                        <button onclick="sitAtDesk(-1.5, -1.2)" class="desk-btn text-left p-3 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition flex items-center justify-between">
+                            <div>
+                                <strong class="text-white text-xs block">Fileira Frente â€¢ Direita</strong>
+                                <span class="text-[11px] text-slate-400">PrÃ³ximo ao corredor central</span>
+                            </div>
+                            <span class="text-xs text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-lg">Sentar</span>
+                        </button>
+                        <button onclick="sitAtDesk(-2.9, 1.2)" class="desk-btn text-left p-3 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition flex items-center justify-between">
+                            <div>
+                                <strong class="text-white text-xs block">Fileira Meio â€¢ Esquerda</strong>
+                                <span class="text-[11px] text-slate-400">PosiÃ§Ã£o centralizada</span>
+                            </div>
+                            <span class="text-xs text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-lg">Sentar</span>
+                        </button>
+                        <button onclick="sitAtDesk(-1.5, 1.2)" class="desk-btn text-left p-3 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition flex items-center justify-between">
+                            <div>
+                                <strong class="text-white text-xs block">Fileira Meio â€¢ Direita</strong>
+                                <span class="text-[11px] text-slate-400">Corredor central</span>
+                            </div>
+                            <span class="text-xs text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-lg">Sentar</span>
+                        </button>
+                        <button onclick="sitAtDesk(-2.9, 3.6)" class="desk-btn text-left p-3 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition flex items-center justify-between">
+                            <div>
+                                <strong class="text-white text-xs block">Fileira Fundo â€¢ Esquerda</strong>
+                                <span class="text-[11px] text-slate-400">PrÃ³ximo aos fundos</span>
+                            </div>
+                            <span class="text-xs text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-lg">Sentar</span>
+                        </button>
+                        <button onclick="sitAtDesk(-1.5, 3.6)" class="desk-btn text-left p-3 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition flex items-center justify-between">
+                            <div>
+                                <strong class="text-white text-xs block">Fileira Fundo â€¢ Direita</strong>
+                                <span class="text-[11px] text-slate-400">Fundos / corredor</span>
+                            </div>
+                            <span class="text-xs text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-lg">Sentar</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Lado Direito -->
+                <div class="bg-black/40 border border-white/10 rounded-2xl p-4 flex flex-col gap-3">
+                    <span class="text-xs font-bold text-sky-400 uppercase tracking-wider">Lado Direito</span>
+                    <div class="grid grid-cols-1 gap-2">
+                        <button onclick="sitAtDesk(1.5, -1.2)" class="desk-btn text-left p-3 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition flex items-center justify-between">
+                            <div>
+                                <strong class="text-white text-xs block">Fileira Frente â€¢ Esquerda</strong>
+                                <span class="text-[11px] text-slate-400">PrÃ³ximo ao corredor central</span>
+                            </div>
+                            <span class="text-xs text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-lg">Sentar</span>
+                        </button>
+                        <button onclick="sitAtDesk(2.9, -1.2)" class="desk-btn text-left p-3 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition flex items-center justify-between">
+                            <div>
+                                <strong class="text-white text-xs block">Fileira Frente â€¢ Direita</strong>
+                                <span class="text-[11px] text-slate-400">PrÃ³ximo Ã  parede</span>
+                            </div>
+                            <span class="text-xs text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-lg">Sentar</span>
+                        </button>
+                        <button onclick="sitAtDesk(1.5, 1.2)" class="desk-btn text-left p-3 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition flex items-center justify-between">
+                            <div>
+                                <strong class="text-white text-xs block">Fileira Meio â€¢ Esquerda</strong>
+                                <span class="text-[11px] text-slate-400">Corredor central</span>
+                            </div>
+                            <span class="text-xs text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-lg">Sentar</span>
+                        </button>
+                        <button onclick="sitAtDesk(2.9, 1.2)" class="desk-btn text-left p-3 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition flex items-center justify-between">
+                            <div>
+                                <strong class="text-white text-xs block">Fileira Meio â€¢ Direita</strong>
+                                <span class="text-[11px] text-slate-400">PosiÃ§Ã£o lateral</span>
+                            </div>
+                            <span class="text-xs text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-lg">Sentar</span>
+                        </button>
+                        <button onclick="sitAtDesk(1.5, 3.6)" class="desk-btn text-left p-3 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition flex items-center justify-between">
+                            <div>
+                                <strong class="text-white text-xs block">Fileira Fundo â€¢ Esquerda</strong>
+                                <span class="text-[11px] text-slate-400">Fundos / corredor</span>
+                            </div>
+                            <span class="text-xs text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-lg">Sentar</span>
+                        </button>
+                        <button onclick="sitAtDesk(2.9, 3.6)" class="desk-btn text-left p-3 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition flex items-center justify-between">
+                            <div>
+                                <strong class="text-white text-xs block">Fileira Fundo â€¢ Direita</strong>
+                                <span class="text-[11px] text-slate-400">Fundos / parede</span>
+                            </div>
+                            <span class="text-xs text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-lg">Sentar</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center text-[11px] text-slate-400 pt-2 border-t border-white/10">
+                Pressione <strong class="text-white">E</strong> a qualquer momento para abrir este menu de escolha de assentos.
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Monitor Expandido (Tela Inteira Real) -->
+    <div id="expanded-monitor-modal" class="hidden fixed inset-0 z-50 bg-black flex flex-col">
+        <div class="w-full flex items-center justify-between px-4 py-3 bg-zinc-900 border-b border-zinc-800">
+            <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-red-500"></span>
+                <span class="w-3 h-3 rounded-full bg-yellow-500"></span>
+                <span class="w-3 h-3 rounded-full bg-green-500"></span>
+                <span class="text-xs text-zinc-300 font-medium ml-2">Monitor do Aluno â€” Tela Inteira</span>
+            </div>
+            <button id="close-expanded-monitor-btn" class="text-zinc-300 hover:text-white bg-zinc-800 hover:bg-zinc-700 px-4 py-1.5 rounded-xl text-xs transition font-semibold">Clique no "Q" para minimizar</button>
+        </div>
+        <div class="w-full flex-1 bg-black flex items-center justify-center relative overflow-hidden">
+            <canvas id="expanded-monitor-canvas" class="w-full h-full object-contain"></canvas>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         SCRIPT PRINCIPAL â€” SALINHA BIBLIOTECA 3D + MODO FPS
+    ========================================================== -->
+    <script>
+        // ==========================================================
+        // 1. UTILITÃRIOS DE UI & NOTIFICAÃ‡Ã•ES
+        // ==========================================================
+        let toastTimer = null;
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            box.textContent = msg;
+            box.classList.remove('opacity-0');
+            box.classList.add('opacity-100');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.remove('opacity-100');
+                box.classList.add('opacity-0');
+            }, 2800);
+        }
+
+        // ==========================================================
+        // 2. CONFIGURAÃ‡ÃƒO DA SALINHA 3D & ESTADO DO JOGADOR (FPS)
+        // ==========================================================
+        let scene, camera, renderer;
+        let ambientLight, warmLights = [], accentLight, dirLight;
+        let dustParticles;
+        let clock;
+
+        // DimensÃµes compactas e fechadas da salinha (metros)
+        const ROOM = {
+            width: 8.5,   // X: -4.25 a +4.25
+            depth: 12.0,  // Z: -6.0 a +6.0
+            height: 3.8   // Y: 0.0 a 3.8 (teto mais alto)
+        };
+
+        // Sem colisÃµes com as mesas para navegaÃ§Ã£o livre
+        const COLLIDERS = [];
+
+        // Estado de movimentaÃ§Ã£o em primeira pessoa (FPS)
+        const player = {
+            pos: new THREE.Vector3(0.0, 1.38, 4.5),
+            vel: new THREE.Vector3(0, 0, 0),
+            yaw: 0,           // Olhando diretamente para a parede frontal (Z-)
+            pitch: 0.02,
+            eyeHeight: 1.38,
+            standHeight: 1.38,
+            crouchHeight: 0.95,
+            isCrouching: false,
+            bobTimer: 0,
+            radius: 0.34,     // Raio do corpo do jogador
+            speed: 2.45,
+            keys: {
+                forward: false,
+                backward: false,
+                left: false,
+                right: false
+            }
+        };
+
+        // Controle de cÃ¢mera (Pointer Lock + Fallback arrastar)
+        let isPointerLocked = false;
+        let isDraggingCamera = false;
+        let prevPointerX = 0;
+        let prevPointerY = 0;
+        let monitorButtons = [];
+
+        function expandMonitor() {
+            const modal = document.getElementById('expanded-monitor-modal');
+            modal.classList.remove('hidden');
+            if (document.pointerLockElement) document.exitPointerLock();
+            isPointerLocked = false;
+            isDraggingCamera = false;
+            showToast('Monitor expandido com bordas! Pressione ESC para fechar.');
+        }
+
+        function closeExpandedMonitor() {
+            const modal = document.getElementById('expanded-monitor-modal');
+            modal.classList.add('hidden');
+        }
+
+        // Estado da Lousa 3D pregada na estante frontal
+        let boardScreenMesh = null;
+        let boardTexture = null;
+        let boardCompositeCanvas, boardCompositeCtx;
+        let boardDrawCanvas, boardDrawCtx;
+        let boardMode = 'white'; // 'white' | 'chroma' | 'dark'
+        let uploadedSlideImg = null;
+        let isScreenSharing = false;
+        let isSitting = false;
+        let studentDesksData = [];
+        let activeDeskPos = null;
+        let standingPos = new THREE.Vector3();
+        let standingYaw = 0;
+        let standingPitch = 0;
+        const BOARD_TEX_W = 2560;
+        const BOARD_TEX_H = 1440;
+
+        // Raycaster para desenhar diretamente na lousa 3D
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+
+        /**
+         * Gera uma textura procedural de madeira escura para estantes, piso e teto
+         */
+        function createWoodTexture(baseHex, grainHex) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = baseHex;
+            ctx.fillRect(0, 0, 512, 512);
+
+            for (let i = 0; i < 180; i++) {
+                ctx.fillStyle = grainHex;
+                ctx.globalAlpha = 0.04 + Math.random() * 0.08;
+                const y = Math.random() * 512;
+                const h = 1 + Math.random() * 4;
+                ctx.fillRect(0, y, 512, h);
+            }
+
+            for (let i = 0; i < 40; i++) {
+                ctx.fillStyle = i % 2 === 0 ? '#000000' : '#ffffff';
+                ctx.globalAlpha = 0.02 + Math.random() * 0.03;
+                const y = Math.random() * 512;
+                ctx.fillRect(0, y, 512, 8 + Math.random() * 18);
+            }
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+
+        /**
+         * Atualiza a textura 2D composta (fundo/slide/vÃ­deo + camada de desenho)
+         * projetada na lousa 3D
+         */
+        function updateBoardTexture() {
+            if (!boardCompositeCtx || !boardTexture) return;
+            const ctx = boardCompositeCtx;
+            const w = BOARD_TEX_W;
+            const h = BOARD_TEX_H;
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+
+            // Reset defensivo do contexto (evita alpha/filtro acumulado e "imagem escura")
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.globalAlpha = 1;
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.filter = 'none';
+            ctx.clearRect(0, 0, w, h);
+
+            if (boardMode === 'chroma') {
+                ctx.fillStyle = '#00ff00';
+                ctx.fillRect(0, 0, w, h);
+            } else if (boardMode === 'dark') {
+                const g = ctx.createLinearGradient(0, 0, w, h);
+                g.addColorStop(0, '#0f172a');
+                g.addColorStop(1, '#020617');
+                ctx.fillStyle = g;
+                ctx.fillRect(0, 0, w, h);
+            } else {
+                // Branco limpo para maior nitidez/cores fiéis (igual referência visual)
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, w, h);
+            }
+
+            const videoEl = document.getElementById('screen-share-video');
+            if (isScreenSharing && videoEl && videoEl.readyState >= 2) {
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(0, 0, w, h);
+                const vw = videoEl.videoWidth || w;
+                const vh = videoEl.videoHeight || h;
+                const scale = Math.min(w / vw, h / vh);
+                const dw = vw * scale;
+                const dh = vh * scale;
+                ctx.drawImage(videoEl, (w - dw) / 2, (h - dh) / 2, dw, dh);
+            } else if (uploadedSlideImg) {
+                // Fundo branco (não escurece slide/imagem)
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, w, h);
+                const scale = Math.min(w / uploadedSlideImg.width, h / uploadedSlideImg.height);
+                const dw = uploadedSlideImg.width * scale;
+                const dh = uploadedSlideImg.height * scale;
+                ctx.drawImage(uploadedSlideImg, (w - dw) / 2, (h - dh) / 2, dw, dh);
+            }
+
+            if (boardDrawCanvas) {
+                ctx.drawImage(boardDrawCanvas, 0, 0);
+            }
+            ctx.restore();
+
+            boardTexture.needsUpdate = true;
+        }
+
+        /**
+         * ConstrÃ³i a Lousa / TelÃ£o 3D grande (estilo sala de aula)
+         */
+        function createMountedBoard(screenW = 4.2, screenH = 2.4) {
+            const boardGroup = new THREE.Group();
+
+            const frameBorder = 0.08;
+            const frameDepth = 0.05;
+
+            boardCompositeCanvas = document.createElement('canvas');
+            boardCompositeCanvas.width = BOARD_TEX_W;
+            boardCompositeCanvas.height = BOARD_TEX_H;
+            boardCompositeCtx = boardCompositeCanvas.getContext('2d');
+
+            boardDrawCanvas = document.createElement('canvas');
+            boardDrawCanvas.width = BOARD_TEX_W;
+            boardDrawCanvas.height = BOARD_TEX_H;
+            boardDrawCtx = boardDrawCanvas.getContext('2d');
+            boardDrawCtx.lineCap = 'round';
+            boardDrawCtx.lineJoin = 'round';
+            boardDrawCtx.lineWidth = 8;
+
+            boardTexture = new THREE.CanvasTexture(boardCompositeCanvas);
+            boardTexture.generateMipmaps = true;
+            boardTexture.minFilter = THREE.LinearMipmapLinearFilter;
+            boardTexture.magFilter = THREE.LinearFilter;
+            if (renderer) {
+                boardTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+            }
+            updateBoardTexture();
+
+            const frameMat = new THREE.MeshStandardMaterial({ color: 0x1e1f24, roughness: 0.45, metalness: 0.35 });
+            const metalMat = new THREE.MeshStandardMaterial({ color: 0xdbe2ea, roughness: 0.28, metalness: 0.65 });
+            const bracketMat = new THREE.MeshStandardMaterial({ color: 0x2a2420, roughness: 0.5, metalness: 0.75 });
+            const brassScrewMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.3, metalness: 0.85 });
+
+            // Corpo traseiro / moldura
+            const frameMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(screenW + frameBorder * 2, screenH + frameBorder * 2, frameDepth),
+                frameMat
+            );
+            boardGroup.add(frameMesh);
+
+            // SuperfÃ­cie de projeÃ§Ã£o / escrita
+            const screenMat = new THREE.MeshBasicMaterial({ map: boardTexture });
+            boardScreenMesh = new THREE.Mesh(new THREE.PlaneGeometry(screenW, screenH), screenMat);
+            boardScreenMesh.position.z = frameDepth / 2 + 0.004;
+            boardGroup.add(boardScreenMesh);
+
+            // Rolo superior metÃ¡lico
+            const rollerLen = screenW + frameBorder * 2 + 0.14;
+            const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, rollerLen, 20), metalMat);
+            roller.rotation.z = Math.PI / 2;
+            roller.position.set(0, screenH / 2 + frameBorder + 0.035, 0.015);
+            boardGroup.add(roller);
+
+            [-1, 1].forEach(side => {
+                const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.08, 20), metalMat);
+                cap.rotation.z = Math.PI / 2;
+                cap.position.set(side * (rollerLen / 2 + 0.03), screenH / 2 + frameBorder + 0.035, 0.015);
+                boardGroup.add(cap);
+            });
+
+            // Calha inferior
+            const bottomBar = new THREE.Mesh(
+                new THREE.BoxGeometry(screenW + frameBorder * 2 + 0.06, 0.06, 0.09),
+                metalMat
+            );
+            bottomBar.position.set(0, -(screenH / 2 + frameBorder + 0.02), 0.02);
+            boardGroup.add(bottomBar);
+
+            // Suportes metÃ¡licos com parafusos de latÃ£o
+            const bracketPositions = [
+                [-screenW * 0.44,  screenH * 0.46],
+                [ screenW * 0.44,  screenH * 0.46],
+                [-screenW * 0.44, -screenH * 0.46],
+                [ screenW * 0.44, -screenH * 0.46]
+            ];
+            bracketPositions.forEach(([bx, by]) => {
+                const arm = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.10, 0.16), bracketMat);
+                arm.position.set(bx, by, -0.07);
+                boardGroup.add(arm);
+
+                const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.025, 10), brassScrewMat);
+                screw.rotation.x = Math.PI / 2;
+                screw.position.set(bx, by, 0.032);
+                boardGroup.add(screw);
+            });
+
+            return boardGroup;
+        }
+
+        function createPainting(drawLogoFunc, frameColor = 0x1e293b) {
+            const group = new THREE.Group();
+            const width = 0.65;
+            const height = 0.80;
+            const depth = 0.04;
+
+            const frameMat = new THREE.MeshStandardMaterial({ color: frameColor, roughness: 0.4, metalness: 0.2 });
+            const frame = new THREE.Mesh(new THREE.BoxGeometry(width + 0.08, height + 0.08, depth), frameMat);
+            group.add(frame);
+
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 640;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, 512, 640);
+
+            drawLogoFunc(ctx, 512, 640);
+
+            const texture = new THREE.CanvasTexture(canvas);
+            const paintingMat = new THREE.MeshBasicMaterial({ map: texture });
+            const paintingMesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), paintingMat);
+            paintingMesh.position.z = depth / 2 + 0.002;
+            group.add(paintingMesh);
+
+            return group;
+        }
+
+        function drawOpenAILogo(ctx, w, h) {
+            ctx.save();
+            ctx.translate(w / 2, h / 2);
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 24;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            const radius = 110;
+            for (let i = 0; i < 6; i++) {
+                ctx.save();
+                ctx.rotate((i * Math.PI * 2) / 6);
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.bezierCurveTo(radius * 0.5, -radius * 0.8, radius * 1.2, -radius * 0.2, radius * 0.8, radius * 0.6);
+                ctx.stroke();
+                ctx.restore();
+            }
+            ctx.restore();
+        }
+
+        function drawGeminiLogo(ctx, w, h) {
+            ctx.save();
+            ctx.translate(w / 2, h / 2);
+            const grad = ctx.createLinearGradient(-150, -150, 150, 150);
+            grad.addColorStop(0.0, '#ef4444');
+            grad.addColorStop(0.3, '#f59e0b');
+            grad.addColorStop(0.6, '#10b981');
+            grad.addColorStop(1.0, '#3b82f6');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(0, -160);
+            ctx.bezierCurveTo(20, -40, 40, -20, 160, 0);
+            ctx.bezierCurveTo(40, 20, 20, 40, 0, 160);
+            ctx.bezierCurveTo(-20, 40, -40, 20, -160, 0);
+            ctx.bezierCurveTo(-40, -20, -20, -40, 0, -160);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawClaudeLogo(ctx, w, h) {
+            ctx.save();
+            ctx.translate(w / 2, h / 2);
+            ctx.fillStyle = '#c25e38';
+            ctx.beginPath();
+            const rays = 12;
+            const innerR = 35;
+            const outerR = 145;
+            for (let i = 0; i < rays; i++) {
+                const angle = (i * Math.PI * 2) / rays;
+                const nextAngle = ((i + 0.5) * Math.PI * 2) / rays;
+                const tipAngle = ((i + 0.25) * Math.PI * 2) / rays;
+
+                const x1 = Math.cos(angle) * innerR;
+                const y1 = Math.sin(angle) * innerR;
+                const x2 = Math.cos(tipAngle) * outerR;
+                const y2 = Math.sin(tipAngle) * outerR;
+
+                if (i === 0) ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.lineTo(Math.cos(nextAngle) * innerR, Math.sin(nextAngle) * innerR);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        /**
+         * ConstrÃ³i uma estante de biblioteca parametrizÃ¡vel para caber perfeitamente
+         * nas 4 paredes da salinha pequena
+         */
+        function createBookshelf(woodMat, darkWoodMat, backMat, trimMat, width = 1.72, height = 3.15, depth = 0.42, shelfCount = 5) {
+            const group = new THREE.Group();
+
+            // Painel traseiro
+            const backPanel = new THREE.Mesh(
+                new THREE.BoxGeometry(width - 0.06, height - 0.06, 0.04),
+                backMat
+            );
+            backPanel.position.set(0, height / 2, -depth / 2 + 0.02);
+            group.add(backPanel);
+
+            // Laterais verticais
+            [-1, 1].forEach(side => {
+                const sidePanel = new THREE.Mesh(new THREE.BoxGeometry(0.10, height, depth), woodMat);
+                sidePanel.position.set(side * (width / 2 - 0.05), height / 2, 0);
+                group.add(sidePanel);
+
+                const pilaster = new THREE.Mesh(new THREE.BoxGeometry(0.08, height, 0.05), darkWoodMat);
+                pilaster.position.set(side * (width / 2 - 0.05), height / 2, depth / 2 + 0.015);
+                group.add(pilaster);
+            });
+
+            // Base (rodapÃ©) e coroa superior
+            const baseMesh = new THREE.Mesh(new THREE.BoxGeometry(width + 0.03, 0.22, depth + 0.05), darkWoodMat);
+            baseMesh.position.set(0, 0.11, 0.015);
+            group.add(baseMesh);
+
+            const crownMesh = new THREE.Mesh(new THREE.BoxGeometry(width + 0.08, 0.18, depth + 0.09), darkWoodMat);
+            crownMesh.position.set(0, height + 0.04, 0.025);
+            group.add(crownMesh);
+
+            // Paleta realista de livros clÃ¡ssicos
+            const bookColors = [
+                0x6b2121, 0x1e3a5f, 0x264636, 0x7c4a21, 0x3b2c4a,
+                0x8a5a2b, 0x2f3b47, 0x5c2c2c, 0x1f4e4b, 0x4b382a,
+                0x9a7b4f, 0x2b2d42
+            ];
+            const bookMaterials = bookColors.map(hex => new THREE.MeshStandardMaterial({
+                color: hex,
+                roughness: 0.72,
+                metalness: 0.08
+            }));
+            const goldBandMat = new THREE.MeshStandardMaterial({ color: 0xc8a24b, roughness: 0.35, metalness: 0.65 });
+            const ledStripMat = new THREE.MeshBasicMaterial({ color: 0xffd28e });
+
+            const innerW = width - 0.22;
+            const startY = 0.28;
+            const usableH = height - 0.45;
+            const stepY = usableH / shelfCount;
+
+            for (let s = 0; s < shelfCount; s++) {
+                const shelfY = startY + s * stepY;
+
+                const shelf = new THREE.Mesh(new THREE.BoxGeometry(width - 0.10, 0.05, depth - 0.04), woodMat);
+                shelf.position.set(0, shelfY, 0);
+                group.add(shelf);
+
+                // Fita LED quente discreta sob a prateleira
+                if (s > 0 && s < shelfCount) {
+                    const led = new THREE.Mesh(new THREE.BoxGeometry(innerW - 0.06, 0.012, 0.015), ledStripMat);
+                    led.position.set(0, shelfY - 0.03, depth / 2 - 0.08);
+                    group.add(led);
+                }
+
+                // Livros coloridos variados
+                let cursorX = -innerW / 2 + 0.03;
+                while (cursorX < innerW / 2 - 0.08) {
+                    if (Math.random() < 0.09) {
+                        cursorX += 0.08 + Math.random() * 0.10;
+                        continue;
+                    }
+
+                    const bw = 0.036 + Math.random() * 0.042;
+                    const bh = stepY * (0.58 + Math.random() * 0.26);
+                    const bd = 0.22 + Math.random() * 0.09;
+
+                    if (cursorX + bw > innerW / 2 - 0.02) break;
+
+                    const mat = bookMaterials[Math.floor(Math.random() * bookMaterials.length)];
+                    const book = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), mat);
+
+                    const tilt = Math.random() < 0.1 ? (Math.random() - 0.5) * 0.14 : 0;
+                    book.rotation.z = tilt;
+                    book.position.set(
+                        cursorX + bw / 2,
+                        shelfY + 0.025 + bh / 2,
+                        -depth / 2 + 0.06 + bd / 2 + Math.random() * 0.04
+                    );
+                    group.add(book);
+
+                    if (Math.random() < 0.38) {
+                        const band = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.002, 0.018, 0.008), goldBandMat);
+                        band.position.set(book.position.x, book.position.y + bh * 0.24, book.position.z + bd / 2 + 0.002);
+                        band.rotation.z = tilt;
+                        group.add(band);
+                    }
+
+                    cursorX += bw + 0.005;
+                }
+            }
+
+            const trim = new THREE.Mesh(new THREE.BoxGeometry(width - 0.04, 0.022, 0.03), trimMat);
+            trim.position.set(0, height - 0.04, depth / 2 + 0.025);
+            group.add(trim);
+
+            return group;
+        }
+
+        /**
+         * ConstrÃ³i uma arandela clÃ¡ssica de latÃ£o
+         */
+        function createWallSconce(brassMat) {
+            const sconce = new THREE.Group();
+
+            const backPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.03, 16), brassMat);
+            backPlate.rotation.x = Math.PI / 2;
+            sconce.add(backPlate);
+
+            const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.18, 10), brassMat);
+            arm.rotation.x = Math.PI / 2;
+            arm.position.set(0, 0, 0.09);
+            sconce.add(arm);
+
+            const shade = new THREE.Mesh(
+                new THREE.ConeGeometry(0.11, 0.12, 16, 1, true),
+                new THREE.MeshStandardMaterial({
+                    color: 0xffe4b5,
+                    emissive: 0xffb347,
+                    emissiveIntensity: 0.9,
+                    side: THREE.DoubleSide,
+                    roughness: 0.4
+                })
+            );
+            shade.position.set(0, 0.07, 0.17);
+            sconce.add(shade);
+
+            return sconce;
+        }
+
+        function createDeskButtonMaterial() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#2563eb';
+            ctx.fillRect(0, 0, 128, 128);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 76px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('Q', 64, 64);
+            const tex = new THREE.CanvasTexture(canvas);
+            return new THREE.MeshBasicMaterial({ map: tex });
+        }
+
+        function createStudentDesk(darkWoodMat, boardTexture, isRight = false) {
+            const group = new THREE.Group();
+            
+            // 2 mesas lado a lado
+            [-0.7, 0.7].forEach(offsetX => {
+                const w = 1.2;
+                const d = 0.65;
+                const h = 0.74;
+
+                const top = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, d), darkWoodMat);
+                top.position.set(offsetX, h, 0);
+                group.add(top);
+
+                [[-w / 2 + 0.06, -d / 2 + 0.06], [w / 2 - 0.06, -d / 2 + 0.06],
+                 [-w / 2 + 0.06,  d / 2 - 0.06], [w / 2 - 0.06,  d / 2 - 0.06]].forEach(([lx, lz]) => {
+                    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, h, 0.05), darkWoodMat);
+                    leg.position.set(offsetX + lx, h / 2, lz);
+                    group.add(leg);
+                });
+
+                // Monitor e botÃ£o posicionados corretamente (botÃ£o Ã  esquerda nas mesas da direita)
+                const monitor = createMonitor(boardTexture);
+                const buttonX = isRight ? offsetX - 0.35 : offsetX + 0.35;
+                const monitorX = isRight ? offsetX + 0.10 : offsetX - 0.20;
+
+                monitor.position.set(monitorX, h + 0.025, -0.05);
+                monitor.rotation.y = isRight ? -0.45 : 0.45;
+                group.add(monitor);
+
+                // BotÃ£o azul em cima da mesa com a letra Q
+                const blueBtnGeo = new THREE.BoxGeometry(0.14, 0.03, 0.10);
+                const blueBtnMat = createDeskButtonMaterial();
+                const deskButton = new THREE.Mesh(blueBtnGeo, blueBtnMat);
+                deskButton.position.set(buttonX, h + 0.025 + 0.015, 0.1);
+                deskButton.userData = { isExpandButton: true };
+                group.add(deskButton);
+                monitorButtons.push(deskButton);
+
+                // Cadeira atrÃ¡s de cada mesa
+                const chairSeat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.5), darkWoodMat);
+                chairSeat.position.set(offsetX, 0.45, 0.45);
+                group.add(chairSeat);
+
+                const chairBack = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.42, 0.06), darkWoodMat);
+                chairBack.position.set(offsetX, 0.70, 0.68);
+                group.add(chairBack);
+
+                const chairLeg = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.45, 0.04), darkWoodMat);
+                chairLeg.position.set(offsetX, 0.22, 0.45);
+                group.add(chairLeg);
+            });
+
+            return group;
+        }
+
+        function createMonitor(boardTexture) {
+            const group = new THREE.Group();
+            const standMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3, metalness: 0.6 });
+            
+            const base = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.02, 0.18), standMat);
+            base.position.set(0, 0.01, 0);
+            group.add(base);
+
+            const neck = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 0.04), standMat);
+            neck.position.set(0, 0.04, 0);
+            group.add(neck);
+
+            // Grupo da tela superior bem maior e mais baixa, inclinada para cima permitindo ver a lousa por cima
+            const screenGroup = new THREE.Group();
+            screenGroup.position.set(0, 0.07, 0);
+
+            const screenW = 0.90;
+            const screenH = 0.54;
+            const screenD = 0.03;
+
+            const casing = new THREE.Mesh(new THREE.BoxGeometry(screenW, screenH, screenD), standMat);
+            casing.position.set(0, screenH / 2, 0);
+            screenGroup.add(casing);
+
+            const screenMat = new THREE.MeshBasicMaterial({ map: boardTexture });
+            const screen = new THREE.Mesh(new THREE.PlaneGeometry(screenW - 0.05, screenH - 0.05), screenMat);
+            screen.position.set(0, screenH / 2, screenD / 2 + 0.002);
+            screenGroup.add(screen);
+
+            // Inclinar a tela um pouco mais para cima para visÃ£o perfeita
+            screenGroup.rotation.x = -0.22;
+
+            group.add(screenGroup);
+
+            return group;
+        }
+
+        /**
+         * ConstrÃ³i a porta clÃ¡ssica de madeira fechada com moldura e maÃ§aneta de latÃ£o
+         */
+        function createClassicDoor(darkWoodMat, woodMat, brassMat) {
+            const doorGroup = new THREE.Group();
+            const doorW = 1.02;
+            const doorH = 2.25;
+
+            // Batente / moldura
+            const frameTop = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.22, 0.12, 0.14), darkWoodMat);
+            frameTop.position.set(0, doorH + 0.06, 0);
+            doorGroup.add(frameTop);
+
+            [-1, 1].forEach(side => {
+                const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.11, doorH, 0.14), darkWoodMat);
+                jamb.position.set(side * (doorW / 2 + 0.055), doorH / 2, 0);
+                doorGroup.add(jamb);
+            });
+
+            // Folha da porta
+            const leaf = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.07), woodMat);
+            leaf.position.set(0, doorH / 2, -0.01);
+            doorGroup.add(leaf);
+
+            // Almofadas decorativas (relevo clÃ¡ssico)
+            const panelGeo = new THREE.BoxGeometry(0.36, 0.72, 0.02);
+            [
+                [-0.22, 1.62], [0.22, 1.62],
+                [-0.22, 0.65], [0.22, 0.65]
+            ].forEach(([px, py]) => {
+                const panel = new THREE.Mesh(panelGeo, darkWoodMat);
+                panel.position.set(px, py, 0.03);
+                doorGroup.add(panel);
+            });
+
+            // MaÃ§aneta de latÃ£o
+            const plate = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.18, 0.015), brassMat);
+            plate.position.set(0.38, 1.02, 0.035);
+            doorGroup.add(plate);
+
+            const knob = new THREE.Mesh(new THREE.SphereGeometry(0.038, 14, 14), brassMat);
+            knob.position.set(0.38, 1.02, 0.085);
+            doorGroup.add(knob);
+
+            return doorGroup;
+        }
+
+        /**
+         * Altera o clima de iluminaÃ§Ã£o da biblioteca 3D
+         */
+        function setLibraryTheme(themeName) {
+            if (!scene || !ambientLight) return;
+
+            if (themeName === 'cyber') {
+                scene.background = new THREE.Color(0x070b14);
+                scene.fog.color.setHex(0x070b14);
+                ambientLight.color.setHex(0x3b6fa8);
+                ambientLight.intensity = 0.78;
+                warmLights.forEach(l => {
+                    l.color.setHex(0x38bdf8);
+                    l.intensity = 1.45;
+                });
+                accentLight.color.setHex(0x818cf8);
+                accentLight.intensity = 1.3;
+                dirLight.color.setHex(0xbae6fd);
+                dirLight.intensity = 0.65;
+            } else if (themeName === 'midnight') {
+                scene.background = new THREE.Color(0x050608);
+                scene.fog.color.setHex(0x050608);
+                ambientLight.color.setHex(0x2d3748);
+                ambientLight.intensity = 0.52;
+                warmLights.forEach(l => {
+                    l.color.setHex(0xd99b52);
+                    l.intensity = 1.05;
+                });
+                accentLight.color.setHex(0x10b981);
+                accentLight.intensity = 0.9;
+                dirLight.color.setHex(0x94a3b8);
+                dirLight.intensity = 0.35;
+            } else {
+                // ClÃ¡ssica aconchegante
+                scene.background = new THREE.Color(0x120e0c);
+                scene.fog.color.setHex(0x120e0c);
+                ambientLight.color.setHex(0x9c8878);
+                ambientLight.intensity = 0.72;
+                warmLights.forEach(l => {
+                    l.color.setHex(0xffcca0);
+                    l.intensity = 1.15;
+                });
+                accentLight.color.setHex(0x34d399);
+                accentLight.intensity = 0.85;
+                dirLight.color.setHex(0xfef3c7);
+                dirLight.intensity = 0.50;
+            }
+        }
+
+        /**
+         * Inicializa a salinha 3D completa e fechada em 360Â°
+         */
+
+        // ==================== AUTH / SYNC (LIBRYON) ====================
+        const API_BASE = (window.SALA_API_BASE || localStorage.getItem('sala_api_base') || ((location.hostname==='localhost'||location.hostname==='127.0.0.1') ? 'http://localhost:5000' : '')).replace(/\/$/, '');
+        const ROOM_SLUG = 'biblioteca-3d';
+        let authReady = false; let currentUser = null; let isAdminUser = false;
+        let currentSessionId = localStorage.getItem('sala_session_id') || null;
+        let lastPresenceSentAt = 0; let myAvatarColor = localStorage.getItem('sala_avatar_color') || '';
+        const remoteAvatars = new Map(); let activeDeskId = '';
+        const REMOTE_COLORS = ['#22d3ee','#f97316','#a78bfa','#34d399','#f43f5e','#facc15','#60a5fa','#fb7185','#4ade80','#e879f9'];
+        function isAdmin() { return !!isAdminUser; }
+        function apiFetch(path, opts={}) {
+            const isFormData = !!opts.isFormData || (typeof FormData !== 'undefined' && opts.body instanceof FormData);
+            const headers = Object.assign({}, opts.headers || {});
+            if (!isFormData) { if (!headers['Content-Type']) headers['Content-Type'] = 'application/json'; }
+            else { delete headers['Content-Type']; }
+            const o = Object.assign({ credentials: 'include' }, opts, { headers });
+            if (!isFormData && o.body && typeof o.body !== 'string') o.body = JSON.stringify(o.body);
+            return fetch(API_BASE + path, o);
+        }
+        function setLoginError(msg){ const el=document.getElementById('login-error'); if(!el) return; if(!msg){el.classList.add('hidden'); el.textContent=''; return;} el.textContent=msg; el.classList.remove('hidden'); }
+        function applyRoleUI(){
+            const admin=isAdmin();
+            const controls=document.getElementById('studio-controls'); if(controls) controls.style.display = admin ? '' : 'none';
+            const draw=document.getElementById('draw-toolbar'); if(draw && !admin) draw.classList.add('hidden');
+            const badge=document.getElementById('presence-badge'); if(badge) badge.classList.toggle('hidden', !authReady);
+            const hud=document.getElementById('hud-user'); if(hud) hud.classList.toggle('hidden', !authReady);
+            const userLabel=document.getElementById('ui-user-label'); if(userLabel) userLabel.textContent = currentUser ? ((currentUser.nomeCompleto || currentUser.nome || currentUser.email || '') + (admin ? ' (Admin)' : '')) : '';
+            const hint=document.getElementById('mode-text'); if(hint && authReady && !admin) hint.textContent='Modo Aluno: voce pode andar, sentar e usar Q no monitor.';
+        }
+        async function refreshMe(){
+            try{ const r=await apiFetch('/api/auth/me',{method:'GET'}); if(!r.ok) return null; const me=await r.json().catch(()=>null); if(!me||!me.authenticated) return null; currentUser=me; isAdminUser=!!(me.tipoUser && /^(admin|administrador|diretoria)$/i.test(String(me.tipoUser))); if(!myAvatarColor){ myAvatarColor=colorFromString(me.email||me.userId||me.nomeCompleto||'u'); localStorage.setItem('sala_avatar_color', myAvatarColor);} return currentUser; } catch(e){ return null; }
+        }
+        async function doLogin(){
+            const email=(document.getElementById('login-email').value||'').trim(); const password=(document.getElementById('login-password').value||'');
+            if(!email||!password){ setLoginError('Preencha e-mail e senha.'); return; }
+            setLoginError(''); const btn=document.getElementById('login-submit-btn'); if(btn){ btn.disabled=true; btn.textContent='Entrando...'; }
+            try{
+                const r=await apiFetch('/api/auth/login',{method:'POST', body:{email,password}}); const data=await r.json().catch(()=>null);
+                if(!r.ok || !data || data.success===false){ setLoginError((data&&(data.error||data.message)) || 'Falha no login. Verifique e-mail e senha.'); return; }
+                const me=await refreshMe();
+                if(!me){ setLoginError('Login feito, mas a sessao nao foi confirmada neste dominio. Publique esta pagina no mesmo dominio do Libryon (ou habilite CORS/cookie cross-site) para sincronizacao completa.'); return; }
+                authReady=true; const m=document.getElementById('login-modal'); if(m) m.classList.add('hidden'); applyRoleUI(); showToast('Bem-vindo, ' + (me.nomeCompleto||me.nome||me.email) + '!'); if (typeof startRealtimeSync === 'function') startRealtimeSync();
+            } catch(e){ console.error(e); setLoginError('Erro de conexao com a API do Libryon.'); }
+            finally{ if(btn){ btn.disabled=false; btn.textContent='Entrar na sala'; } }
+        }
+        async function ensureAuth(){ const me=await refreshMe(); if(me){ authReady=true; const m=document.getElementById('login-modal'); if(m) m.classList.add('hidden'); applyRoleUI(); if (typeof startRealtimeSync === 'function') startRealtimeSync(); return; } const modal=document.getElementById('login-modal'); if(modal) modal.classList.remove('hidden'); applyRoleUI(); }
+        function colorFromString(str){ let h=0; const ss=String(str||''); for(let i=0;i<ss.length;i++) h=(h*31 + ss.charCodeAt(i))>>>0; return REMOTE_COLORS[h % REMOTE_COLORS.length]; }
+        function makeNameSprite(name, colorHex, avatarImg){
+            const group = new THREE.Group();
+            group.name = 'nameTag';
+            group.userData.avatarImg = avatarImg || '';
+
+            // Foto de perfil (placeholder circular com inicial) acima do nome
+            const c=document.createElement('canvas'); c.width=128; c.height=128;
+            const x=c.getContext('2d'); x.clearRect(0,0,128,128);
+            x.fillStyle = colorHex || '#38bdf8';
+            x.beginPath(); x.arc(64,64,52,0,Math.PI*2); x.fill();
+            x.lineWidth = 6; x.strokeStyle = 'rgba(255,255,255,0.95)'; x.stroke();
+            x.fillStyle = '#ffffff'; x.font = 'bold 48px Inter, Arial'; x.textAlign='center'; x.textBaseline='middle';
+            const initial = String(name||'A').trim().charAt(0).toUpperCase() || 'A';
+            x.fillText(initial, 64, 68);
+            const tex = new THREE.CanvasTexture(c);
+            const photoMat = new THREE.SpriteMaterial({map:tex, transparent:true, depthTest:false});
+            const photo = new THREE.Sprite(photoMat);
+            photo.scale.set(0.34, 0.34, 1);
+            photo.position.y = 2.02;
+            photo.name = 'avatarPhoto';
+            group.add(photo);
+
+            // Se houver foto real do perfil (banco/ufc.img), carrega como textura circular
+            if (avatarImg && /^https?:\/\//i.test(String(avatarImg))) {
+                const url = String(avatarImg);
+                const applyFromImage = (img) => {
+                    try {
+                        const cImg = document.createElement('canvas'); cImg.width = 128; cImg.height = 128;
+                        const cx = cImg.getContext('2d');
+                        cx.clearRect(0,0,128,128);
+                        cx.save();
+                        cx.beginPath(); cx.arc(64,64,52,0,Math.PI*2); cx.closePath(); cx.clip();
+                        const ratio = Math.max(104 / img.width, 104 / img.height);
+                        const dw = img.width * ratio, dh = img.height * ratio;
+                        cx.drawImage(img, 64 - dw/2, 64 - dh/2, dw, dh);
+                        cx.restore();
+                        cx.lineWidth = 6; cx.strokeStyle = 'rgba(255,255,255,0.95)';
+                        cx.beginPath(); cx.arc(64,64,52,0,Math.PI*2); cx.stroke();
+                        const tImg = new THREE.CanvasTexture(cImg);
+                        if (photo.material.map && photo.material.map !== tex) photo.material.map.dispose();
+                        photo.material.map = tImg;
+                        photo.material.needsUpdate = true;
+                    } catch (e) {
+                        // fallback: textura direta (sem recorte) se canvas tainted por CORS
+                        try { const t = new THREE.Texture(img); t.needsUpdate = true; if (photo.material.map && photo.material.map !== tex) photo.material.map.dispose(); photo.material.map = t; photo.material.needsUpdate = true; } catch(_) {}
+                    }
+                };
+                // tenta fetch->blob (melhor p/ CORS), depois Image crossOrigin, depois sem crossOrigin
+                fetch(url, { mode: 'cors', credentials: 'omit' }).then(r => { if (!r.ok) throw new Error('http'); return r.blob(); }).then(blob => {
+                    const obj = URL.createObjectURL(blob);
+                    const img = new Image();
+                    img.onload = () => { applyFromImage(img); URL.revokeObjectURL(obj); };
+                    img.onerror = () => { URL.revokeObjectURL(obj); throw new Error('img'); };
+                    img.src = obj;
+                }).catch(() => {
+                    const img = new Image();
+                    img.crossOrigin = 'anonymous';
+                    img.onload = () => applyFromImage(img);
+                    img.onerror = () => {
+                        const img2 = new Image();
+                        img2.onload = () => applyFromImage(img2);
+                        img2.onerror = () => console.warn('Avatar img falhou:', url);
+                        img2.src = url;
+                    };
+                    img.src = url;
+                });
+            }
+
+            // Nome menor para caber junto da foto
+            const c2=document.createElement('canvas'); c2.width=256; c2.height=64;
+            const x2=c2.getContext('2d'); x2.clearRect(0,0,256,64);
+            x2.fillStyle='rgba(0,0,0,0.45)'; roundRect(x2,40,18,176,30,10); x2.fill();
+            x2.font='bold 18px Inter, Arial'; x2.fillStyle='#fff'; x2.textAlign='center'; x2.textBaseline='middle';
+            x2.fillText(String(name||'Aluno').slice(0,18),128,34);
+            const t2=new THREE.CanvasTexture(c2);
+            const label=new THREE.Sprite(new THREE.SpriteMaterial({map:t2,transparent:true,depthTest:false}));
+            label.scale.set(0.95, 0.24, 1);
+            label.position.y = 1.78;
+            label.name='nameLabel';
+            group.add(label);
+            return group;
+        }
+        function roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+        // Robo (mesmo estilo do cenario Libryon) com cor/traco por usuario
+        function buildSimpleRobot(colorHex){
+            const root=new THREE.Group(); const accent=new THREE.Color(colorHex||'#22d3ee');
+            const matBody=new THREE.MeshStandardMaterial({color:0xf4f6fa,roughness:0.25,metalness:0.18});
+            const matDark=new THREE.MeshStandardMaterial({color:0x161a23,roughness:0.35,metalness:0.75});
+            const matAccent=new THREE.MeshStandardMaterial({color:accent,emissive:accent,emissiveIntensity:0.9,roughness:0.2,metalness:0.2});
+            const matGlow=new THREE.MeshStandardMaterial({color:accent,emissive:accent,emissiveIntensity:1.8,roughness:0.15,metalness:0.1});
+
+            // Cabeça em pivô separado para sincronizar pitch (olhar para cima/baixo)
+            const headPivot = new THREE.Group();
+            headPivot.name = 'headPivot';
+            headPivot.position.set(0, 1.45, 0);
+            root.add(headPivot);
+
+            const head=new THREE.Mesh(new THREE.SphereGeometry(0.30, 28, 24), matBody); head.position.y=0; head.scale.set(1.08,0.9,0.95); headPivot.add(head);
+            const visor=new THREE.Mesh(new THREE.SphereGeometry(0.235, 28, 20, Math.PI/2-0.75, 1.5, Math.PI/2-0.55, 1.1), matDark); visor.position.set(0,0,0.1); visor.scale.set(1.08,0.9,0.95); headPivot.add(visor);
+            [-0.075,0.075].forEach((x)=>{ const eye=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.085,10), matGlow); eye.position.set(x,0.02,0.32); eye.rotation.z=Math.PI/2; headPivot.add(eye); });
+            [-1,1].forEach((side)=>{ const ear=new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.075,0.05,20), matDark); ear.rotation.z=Math.PI/2; ear.position.set(side*0.33,0,0); headPivot.add(ear); const ring=new THREE.Mesh(new THREE.TorusGeometry(0.055,0.012,10,20), matGlow); ring.rotation.y=Math.PI/2; ring.position.set(side*0.36,0,0); headPivot.add(ring); });
+            const ant=new THREE.Mesh(new THREE.CylinderGeometry(0.01,0.01,0.12,10), matDark); ant.position.set(0,0.30,0); headPivot.add(ant);
+            const antBall=new THREE.Mesh(new THREE.SphereGeometry(0.035,12,12), matAccent); antBall.position.set(0,0.38,0); headPivot.add(antBall);
+
+            const neck=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.11,0.12,18), matDark); neck.position.y=1.19; root.add(neck);
+            const torso=new THREE.Mesh(new THREE.SphereGeometry(0.30, 28, 24), matBody); torso.position.y=0.89; torso.scale.set(0.85,1.25,0.72); root.add(torso);
+            const chest=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,0.05,20), matDark); chest.rotation.x=Math.PI/2; chest.position.set(0,0.93,0.2); root.add(chest);
+            const chestLight=new THREE.Mesh(new THREE.CircleGeometry(0.06,20), matGlow); chestLight.position.set(0,0.93,0.23); root.add(chestLight);
+
+            const lower=new THREE.Mesh(new THREE.CylinderGeometry(0.20,0.08,0.34,20), matDark); lower.position.y=0.57; root.add(lower);
+            const hoverRing=new THREE.Mesh(new THREE.TorusGeometry(0.14,0.02,10,24), matGlow); hoverRing.rotation.x=Math.PI/2; hoverRing.position.y=0.41; root.add(hoverRing);
+            const flameOuter=new THREE.Mesh(new THREE.ConeGeometry(0.11,0.32,18), new THREE.MeshStandardMaterial({ color:accent, emissive:accent, emissiveIntensity:1.6, transparent:true, opacity:0.7, roughness:0.2 }));
+            flameOuter.position.y=0.23; flameOuter.rotation.x=Math.PI; flameOuter.name='flameOuter'; root.add(flameOuter);
+            const flameInner=new THREE.Mesh(new THREE.ConeGeometry(0.055,0.2,16), new THREE.MeshStandardMaterial({ color:0xffffff, emissive:accent, emissiveIntensity:2.0, transparent:true, opacity:0.9, roughness:0.1 }));
+            flameInner.position.y=0.25; flameInner.rotation.x=Math.PI; flameInner.name='flameInner'; root.add(flameInner);
+
+            [-1,1].forEach((side)=>{
+                const shoulder=new THREE.Mesh(new THREE.SphereGeometry(0.075,14,12), matDark); shoulder.position.set(side*0.28,0.99,0); root.add(shoulder);
+                const arm=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.04,0.28,10), matBody); arm.position.set(side*0.36,0.85,-0.02); arm.rotation.z=side*0.35; arm.rotation.x=-0.25; root.add(arm);
+                const hand=new THREE.Mesh(new THREE.SphereGeometry(0.055,12,10), matDark); hand.position.set(side*0.42,0.71,0.05); root.add(hand);
+            });
+
+            root.scale.set(0.75, 0.78, 0.75);
+            root.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=false; } });
+            return root;
+        }
+
+        async function sendPresence(forced = false) {
+            if (!authReady) return;
+            const now = Date.now();
+            if (!forced && now - lastPresenceSentAt < 250) return;
+            lastPresenceSentAt = now;
+            try {
+                const body = {
+                    salaSlug: ROOM_SLUG,
+                    sessionId: currentSessionId,
+                    avatarCor: myAvatarColor,
+                    posX: player.pos.x,
+                    posY: player.pos.y,
+                    posZ: player.pos.z,
+                    yaw: player.yaw,
+                    pitch: player.pitch,
+                    sentado: isSitting,
+                    deskId: activeDeskId,
+                    acao: isSitting ? 'sit' : (player.isCrouching ? 'crouch' : 'walk')
+                };
+                const r = await apiFetch('/api/sala-aula/presence', { method: 'POST', body });
+                if (r.ok) {
+                    const data = await r.json().catch(() => null);
+                    if (data && data.sessionId) {
+                        currentSessionId = data.sessionId;
+                        localStorage.setItem('sala_session_id', currentSessionId);
+                    }
+                }
+            } catch (e) {
+                console.error('Erro ao enviar presença:', e);
+            }
+        }
+
+        async function logRoomEvent(tipo, payload = {}) {
+            if (!authReady) return;
+            try {
+                await apiFetch('/api/sala-aula/event', {
+                    method: 'POST',
+                    body: { salaSlug: ROOM_SLUG, sessionId: currentSessionId, tipoEvento: tipo, payload }
+                });
+            } catch (e) {
+                console.warn('Evento não enviado:', tipo, e);
+            }
+        }
+
+        async function postRoomState(statePatch = {}) {
+            if (!authReady || !isAdmin()) return;
+            try {
+                await apiFetch('/api/sala-aula/state', {
+                    method: 'POST',
+                    body: { salaSlug: ROOM_SLUG, ...statePatch }
+                });
+            } catch (e) {
+                console.warn('Estado da sala não enviado:', e);
+            }
+        }
+
+        let syncInterval = null;
+        let lastRoomSlideUrl = '';
+        let lastRoomBoardMode = '';
+        let lastRoomScreenShareBy = '';
+
+        function applyRoomState(rs) {
+            if (!rs) return;
+            // modo da lousa
+            if (rs.boardMode && rs.boardMode !== lastRoomBoardMode) {
+                lastRoomBoardMode = rs.boardMode;
+                if (boardMode !== rs.boardMode) {
+                    boardMode = rs.boardMode;
+                    document.querySelectorAll('.screen-mode-btn').forEach(b => {
+                        const on = b.dataset.screen === boardMode;
+                        b.classList.toggle('bg-white/15', on);
+                        b.classList.toggle('border-sky-400/60', on);
+                        b.classList.toggle('bg-white/5', !on);
+                        b.classList.toggle('border-white/10', !on);
+                    });
+                    updateBoardTexture();
+                }
+            }
+            // slide/vídeo sincronizado (não sobrescrever quando admin está compartilhando tela localmente)
+            const slideUrl = rs.slideUrl || '';
+            if (slideUrl !== lastRoomSlideUrl) {
+                const isMyOwnJustUploaded = isAdmin() && lastRoomSlideUrl === slideUrl;
+                if (!isMyOwnJustUploaded) {
+                    lastRoomSlideUrl = slideUrl;
+                    if (slideUrl) {
+                        if (!isScreenSharing) {
+                            const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(slideUrl);
+                            if (isVideo) {
+                                const v = document.getElementById('screen-share-video');
+                                if (v) {
+                                    uploadedSlideImg = null;
+                                    v.srcObject = null;
+                                    v.crossOrigin = 'anonymous';
+                                    v.muted = true;
+                                    v.loop = true;
+                                    v.playsInline = true;
+                                    v.src = slideUrl;
+                                    v.play().catch(() => {});
+                                    isScreenSharing = true; // reutiliza pipeline de renderização de vídeo
+                                    updateBoardTexture();
+                                }
+                            } else {
+                                // garante que vídeo remoto anterior pare
+                                const v = document.getElementById('screen-share-video');
+                                if (v && v.src && !v.srcObject) { v.pause(); v.removeAttribute('src'); v.load(); }
+                                isScreenSharing = false;
+                                const applySlideImg = (imgObj) => {
+                                    uploadedSlideImg = imgObj;
+                                    updateBoardTexture();
+                                };
+                                const img = new Image();
+                                img.crossOrigin = 'anonymous';
+                                img.onload = () => applySlideImg(img);
+                                img.onerror = () => {
+                                    const img2 = new Image();
+                                    img2.onload = () => applySlideImg(img2);
+                                    img2.onerror = () => console.warn('Falha ao carregar slide remoto:', slideUrl);
+                                    img2.src = slideUrl;
+                                };
+                                img.src = slideUrl;
+                            }
+                        }
+                    } else {
+                        // limpar conteúdo remoto
+                        const v = document.getElementById('screen-share-video');
+                        if (v && v.src && !v.srcObject) { v.pause(); v.removeAttribute('src'); v.load(); }
+                        isScreenSharing = false;
+                        uploadedSlideImg = null;
+                        updateBoardTexture();
+                    }
+                }
+            }
+        }
+
+        function startRealtimeSync() {
+            if (syncInterval) clearInterval(syncInterval);
+            sendPresence(true);
+            syncInterval = setInterval(async () => {
+                if (!authReady) return;
+                sendPresence(false);
+                try {
+                    const r = await apiFetch('/api/sala-aula/state?salaSlug=' + encodeURIComponent(ROOM_SLUG), { method: 'GET' });
+                    if (r.ok) {
+                        const data = await r.json().catch(() => null);
+                        if (data && Array.isArray(data.users)) {
+                            const seen = new Set();
+                            lastKnownUsers = data.users.filter(u => { const id = String(u.sessionId||u.email||''); if(!id || seen.has(id)) return false; seen.add(id); return true; });
+                            updateRemoteAvatarsState(lastKnownUsers);
+                            const countEl = document.getElementById('presence-count');
+                            if (countEl) countEl.textContent = lastKnownUsers.length + ' online';
+                        } else {
+                            const countEl = document.getElementById('presence-count');
+                            if (countEl) countEl.textContent = 'offline';
+                        }
+                        if (data && data.roomState) {
+                            applyRoomState(data.roomState);
+                        }
+                        // sinais WebRTC (push-to-talk)
+                        pollSignals();
+                    }
+                } catch (e) {
+                    // Ignorar falhas temporárias
+                }
+            }, 350);
+        }
+
+        function normalizeAngle(a) {
+            while (a > Math.PI) a -= Math.PI * 2;
+            while (a < -Math.PI) a += Math.PI * 2;
+            return a;
+        }
+
+        function updateRemoteAvatarsState(users) {
+            const activeIds = new Set();
+            const now = performance.now();
+            users.forEach(u => {
+                const uid = String(u.sessionId || u.email || Math.random().toString(36).slice(2));
+                // Filtrar apenas a si mesmo (mesma sessão). Não filtrar por e-mail para permitir
+                // dois dispositivos/abas da mesma conta (útil para testes).
+                if (currentSessionId && uid === String(currentSessionId)) return;
+                activeIds.add(uid);
+
+                const baseY = 0;
+                const nx = Number(u.posX) || 0;
+                const nz = Number(u.posZ) || 0;
+                const nyaw = Number(u.yaw) || 0;
+                const npitch = Math.max(-1.2, Math.min(1.2, Number(u.pitch) || 0)); // limitar pitch da cabeça
+                let entry = remoteAvatars.get(uid);
+                if (!entry) {
+                    const robotGroup = buildSimpleRobot(u.avatarCor || '#22d3ee');
+                    const nameSprite = makeNameSprite(u.nome || u.email || 'Aluno', u.avatarCor || '#22d3ee', u.avatarImg || '');
+                    robotGroup.add(nameSprite);
+                    robotGroup.position.set(nx, baseY, nz);
+                    // Modelo do robô olha para +Z; yaw do jogador 0 olha para -Z.
+                    // Offset de +PI alinha a orientação visual com a direção real do jogador.
+                    robotGroup.rotation.y = nyaw + Math.PI;
+                    const headPivot = robotGroup.getObjectByName('headPivot');
+                    if (headPivot) headPivot.rotation.x = npitch;
+                    scene.add(robotGroup);
+                    entry = {
+                        group: robotGroup,
+                        prevPos: new THREE.Vector3(nx, baseY, nz),
+                        targetPos: new THREE.Vector3(nx, baseY, nz),
+                        prevYaw: nyaw,
+                        targetYaw: nyaw,
+                        prevPitch: npitch,
+                        targetPitch: npitch,
+                        lastUpdate: now,
+                        interval: 600,
+                        avatarImg: u.avatarImg || '',
+                        vel: new THREE.Vector3(0,0,0),
+                        lastSeen: now
+                    };
+                    remoteAvatars.set(uid, entry);
+                } else {
+                    // Atualiza foto se mudou (ex.: usuário trocou no perfil)
+                    const nextImg = u.avatarImg || '';
+                    if ((entry.avatarImg || '') !== nextImg) {
+                        const oldTag = entry.group.getObjectByName('nameTag');
+                        if (oldTag) {
+                            entry.group.remove(oldTag);
+                            oldTag.traverse(ch => { if (ch.material && ch.material.map) ch.material.map.dispose(); if (ch.material) ch.material.dispose(); });
+                        }
+                        entry.group.add(makeNameSprite(u.nome || u.email || 'Aluno', u.avatarCor || '#22d3ee', nextImg));
+                        entry.avatarImg = nextImg;
+                    }
+                    const newTarget = new THREE.Vector3(nx, baseY, nz);
+                    const posChanged = newTarget.distanceToSquared(entry.targetPos) > 0.000001;
+                    const yawChanged = Math.abs(normalizeAngle(nyaw - entry.targetYaw)) > 0.0005;
+                    const pitchChanged = Math.abs(npitch - (entry.targetPitch || 0)) > 0.0005;
+                    if (posChanged || yawChanged || pitchChanged) {
+                        // Parte da posição/rotação visual atual para evitar salto/teleporte.
+                        const tPrev = Math.min(1, (now - entry.lastUpdate) / Math.max(100, entry.interval || 1000));
+                        const currentPos = new THREE.Vector3().lerpVectors(entry.prevPos, entry.targetPos, tPrev);
+                        const currentYaw = entry.prevYaw + normalizeAngle(entry.targetYaw - entry.prevYaw) * tPrev;
+                        const currentPitch = (entry.prevPitch || 0) + ((entry.targetPitch || 0) - (entry.prevPitch || 0)) * tPrev;
+
+                        const elapsed = Math.max(80, now - entry.lastUpdate);
+                        // Intervalo de transição levemente maior que o intervalo real de atualização
+                        // para esconder jitter e manter movimento contínuo entre snapshots.
+                        entry.interval = Math.min(1000, Math.max(200, elapsed * 1.05));
+                        entry.lastUpdate = now;
+                        entry.prevPos.copy(currentPos);
+                        entry.targetPos.copy(newTarget);
+                        entry.prevYaw = currentYaw;
+                        entry.targetYaw = nyaw;
+                        entry.prevPitch = currentPitch;
+                        entry.targetPitch = npitch;
+                        // Velocidade para extrapolação suave (dead reckoning) entre snapshots
+                        const dtSec = Math.max(0.08, elapsed / 1000);
+                        entry.vel = newTarget.clone().sub(currentPos).divideScalar(dtSec);
+                        entry.lastSeen = now;
+                    } else {
+                        // Sem mudança: desacelera velocidade para parar naturalmente
+                        if (entry.vel) entry.vel.multiplyScalar(0.85);
+                        entry.lastSeen = now;
+                    }
+                }
+            });
+
+            remoteAvatars.forEach((entry, sid) => {
+                if (!activeIds.has(sid)) {
+                    scene.remove(entry.group);
+                    entry.group.traverse(child => {
+                        if (child.geometry) child.geometry.dispose();
+                        if (child.material) {
+                            if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+                            else child.material.dispose();
+                        }
+                    });
+                    remoteAvatars.delete(sid);
+                }
+            });
+        }
+
+        function updateRemoteAvatars(dt) {
+            const now = performance.now();
+            remoteAvatars.forEach(entry => {
+                const interval = Math.max(100, entry.interval || 1000);
+                const elapsedMs = now - entry.lastUpdate;
+                const t = Math.min(1, elapsedMs / interval);
+
+                // Base: interpolação entre snapshots (suave)
+                const basePos = new THREE.Vector3().lerpVectors(entry.prevPos, entry.targetPos, Math.min(1, t));
+
+                // Dead-reckoning: continua no sentido da velocidade entre snapshots
+                // para evitar ""anda -> para -> anda"" (sensação de lag).
+                let renderPos = basePos.clone();
+                if (entry.vel) {
+                    if (t >= 1) {
+                        const extraSec = Math.min(0.8, (elapsedMs - interval) / 1000); // extrapola mais para não congelar
+                        if (extraSec > 0) {
+                            renderPos.addScaledVector(entry.vel, extraSec);
+                        }
+                        // amortecimento bem suave para não travar bruscamente
+                        const damp = Math.max(0, 1 - dt * 1.2);
+                        entry.vel.multiplyScalar(damp);
+                    } else {
+                        // durante interpolação mantém parte da inércia para fluidez
+                        renderPos.addScaledVector(entry.vel, Math.min(0.06, (1 - t) * dt * 0.5));
+                        entry.vel.multiplyScalar(Math.max(0, 1 - dt * 0.5));
+                    }
+                }
+
+                // Suaviza visualmente para evitar micro-solavancos ao chegar snapshot novo
+                const smooth = 1 - Math.exp(-dt * 12);
+                entry.group.position.lerp(renderPos, smooth);
+
+                const yaw = entry.prevYaw + normalizeAngle(entry.targetYaw - entry.prevYaw) * Math.min(1, t);
+                const targetYawWithOffset = yaw + Math.PI; // corrige orientação do modelo (+Z) para yaw do jogador (-Z)
+                let yawDiff = normalizeAngle(targetYawWithOffset - entry.group.rotation.y);
+                entry.group.rotation.y += yawDiff * smooth;
+
+                // Sincroniza movimento da cabeça (pitch: olhar cima/baixo)
+                const headPivot = entry.group.getObjectByName('headPivot');
+                if (headPivot) {
+                    const prevPitch = entry.prevPitch || 0;
+                    const targetPitch = entry.targetPitch || 0;
+                    const desiredPitch = prevPitch + (targetPitch - prevPitch) * Math.min(1, t);
+                    headPivot.rotation.x += (desiredPitch - headPivot.rotation.x) * smooth;
+                }
+
+                // Feedback visual sutil: leve balanço quando há deslocamento real.
+                const moving = (entry.prevPos.distanceToSquared(entry.targetPos) > 0.0004 && t < 1.15) || (entry.vel && entry.vel.lengthSq() > 0.0005);
+                const bob = moving ? Math.sin(now * 0.01) * 0.015 : 0;
+                entry.group.position.y = (entry.baseY || 0) + bob;
+
+                const time = clock.getElapsedTime();
+                const flameOuter = entry.group.getObjectByName('flameOuter');
+                const flameInner = entry.group.getObjectByName('flameInner');
+                if (flameOuter && flameInner) {
+                    const scale = 0.8 + Math.sin(time * 15 + entry.group.position.x) * 0.2;
+                    flameOuter.scale.set(scale, scale * (1 + Math.sin(time * 20) * 0.2), scale);
+                    flameInner.scale.set(scale, scale * 1.2, scale);
+                }
+            });
+        }
+        // ==================== /AUTH / SYNC ====================
+        function initThreeScene() {
+            const canvas = document.getElementById('bg-canvas');
+            clock = new THREE.Clock();
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xf1f5f9);
+            scene.fog = new THREE.FogExp2(0xf1f5f9, 0.02);
+
+            // CÃ¢mera FPS com ordem YXZ para rotaÃ§Ã£o 360Â° natural
+            camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.08, 30);
+            camera.rotation.order = 'YXZ';
+            camera.position.copy(player.pos);
+
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.1;
+
+            // --- MATERIAIS RICONOS E ACONCHEGANTES ---
+            const woodTex = createWoodTexture('#3b2316', '#1f1109');
+            const floorTex = createWoodTexture('#24150d', '#120a06');
+            floorTex.repeat.set(5, 5);
+            const ceilingTex = createWoodTexture('#21130c', '#120a06');
+            ceilingTex.repeat.set(4, 4);
+
+            const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.68, metalness: 0.05 });
+            const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x24140c, roughness: 0.62, metalness: 0.08 });
+            const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.72, metalness: 0.06 });
+            const ceilingMat = new THREE.MeshStandardMaterial({ map: ceilingTex, roughness: 0.82 });
+            const wallMat = new THREE.MeshStandardMaterial({ color: 0x1d1410, roughness: 0.9 }); // Marrom elegante clÃ¡ssico
+            const brassMat = new THREE.MeshStandardMaterial({ color: 0xc9a043, roughness: 0.32, metalness: 0.78 });
+
+            // --- CAIXA FECHADA DA SALA (PISO, TETO E 4 PAREDES) ---
+            const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.width, ROOM.depth), floorMat);
+            floor.rotation.x = -Math.PI / 2;
+            scene.add(floor);
+
+            const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.width, ROOM.depth), ceilingMat);
+            ceiling.rotation.x = Math.PI / 2;
+            ceiling.position.y = ROOM.height;
+            scene.add(ceiling);
+
+            // Vigas de madeira no teto
+            [-2.5, 0, 2.5].forEach(zPos => {
+                const beam = new THREE.Mesh(new THREE.BoxGeometry(ROOM.width, 0.16, 0.20), darkWoodMat);
+                beam.position.set(0, ROOM.height - 0.08, zPos);
+                scene.add(beam);
+            });
+
+            // Tapete clÃ¡ssico central (que vocÃª ama!)
+            const rug = new THREE.Mesh(
+                new THREE.PlaneGeometry(3.6, 6.0),
+                new THREE.MeshStandardMaterial({ color: 0x421818, roughness: 0.95 })
+            );
+            rug.rotation.x = -Math.PI / 2;
+            rug.position.set(0, 0.008, 0);
+            scene.add(rug);
+
+            const rugBorder = new THREE.Mesh(
+                new THREE.RingGeometry(1.6, 1.68, 4),
+                new THREE.MeshStandardMaterial({ color: 0x8a6d3b, roughness: 0.9 })
+            );
+            rugBorder.rotation.x = -Math.PI / 2;
+            rugBorder.rotation.z = Math.PI / 4;
+            rugBorder.position.set(0, 0.01, 0);
+            scene.add(rugBorder);
+
+            // 4 Paredes sÃ³lidas
+            const wallFront = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.width, ROOM.height), wallMat);
+            wallFront.position.set(0, ROOM.height / 2, -ROOM.depth / 2);
+            scene.add(wallFront);
+
+            const wallBack = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.width, ROOM.height), wallMat);
+            wallBack.rotation.y = Math.PI;
+            wallBack.position.set(0, ROOM.height / 2, ROOM.depth / 2);
+            scene.add(wallBack);
+
+            const wallLeft = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.depth, ROOM.height), wallMat);
+            wallLeft.rotation.y = Math.PI / 2;
+            wallLeft.position.set(-ROOM.width / 2, ROOM.height / 2, 0);
+            scene.add(wallLeft);
+
+            const wallRight = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.depth, ROOM.height), wallMat);
+            wallRight.rotation.y = -Math.PI / 2;
+            wallRight.position.set(ROOM.width / 2, ROOM.height / 2, 0);
+            scene.add(wallRight);
+
+            // --- 1. PAREDE FRONTAL (FUNDO): LOUSA GRANDE Ã€ DIREITA, QUADROS DAS IAS E MESA DO PROFESSOR ---
+            const mountedBoard = createMountedBoard(4.2, 2.4);
+            mountedBoard.position.set(1.6, 1.8, -ROOM.depth / 2 + 0.03);
+            scene.add(mountedBoard);
+
+            // 3 Quadros das principais IAs ao lado da lousa
+            const p1 = createPainting(drawOpenAILogo, 0x1e293b);
+            p1.position.set(-3.1, 1.8, -ROOM.depth / 2 + 0.03);
+            scene.add(p1);
+
+            const p2 = createPainting(drawGeminiLogo, 0x1e293b);
+            p2.position.set(-2.2, 1.8, -ROOM.depth / 2 + 0.03);
+            scene.add(p2);
+
+            const p3 = createPainting(drawClaudeLogo, 0x1e293b);
+            p3.position.set(-1.3, 1.8, -ROOM.depth / 2 + 0.03);
+            scene.add(p3);
+
+            // Mesa do professor no lado esquerdo da frente
+            const teacherDesk = new THREE.Group();
+            const tDeskWidth = 2.0;
+            const tDeskDepth = 0.9;
+            const tDeskHeight = 0.78;
+
+            const tDeskTop = new THREE.Mesh(new THREE.BoxGeometry(tDeskWidth, 0.07, tDeskDepth), darkWoodMat);
+            tDeskTop.position.y = tDeskHeight;
+            teacherDesk.add(tDeskTop);
+
+            [[-tDeskWidth / 2 + 0.1, -tDeskDepth / 2 + 0.1], [tDeskWidth / 2 - 0.1, -tDeskDepth / 2 + 0.1],
+             [-tDeskWidth / 2 + 0.1,  tDeskDepth / 2 - 0.1], [tDeskWidth / 2 - 0.1,  tDeskDepth / 2 - 0.1]].forEach(([lx, lz]) => {
+                const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, tDeskHeight, 0.08), darkWoodMat);
+                leg.position.set(lx, tDeskHeight / 2, lz);
+                teacherDesk.add(leg);
+            });
+
+            teacherDesk.position.set(-2.0, 0, -ROOM.depth / 2 + 1.6);
+            scene.add(teacherDesk);
+
+            // --- 5. MESAS DOS ALUNOS (3 PARES DE CADA LADO, COM MONITORES ESPELHANDO A LOUSA) ---
+            studentDesksData = [];
+            const rowZPositions = [-1.2, 1.2, 3.6];
+            rowZPositions.forEach(zPos => {
+                const leftDesk = createStudentDesk(darkWoodMat, boardTexture, false);
+                leftDesk.position.set(-2.2, 0, zPos);
+                scene.add(leftDesk);
+                studentDesksData.push({ pos: new THREE.Vector3(-2.2, 0, zPos) });
+
+                const rightDesk = createStudentDesk(darkWoodMat, boardTexture, true);
+                rightDesk.position.set(2.2, 0, zPos);
+                scene.add(rightDesk);
+                studentDesksData.push({ pos: new THREE.Vector3(2.2, 0, zPos) });
+            });
+
+            // --- 2. PAREDE DIREITA (X = +2.6): ARANDELAS (SEM ESTANTES/LIVROS) ---
+            [-3.5, 0, 3.5].forEach(zPos => {
+                const sconce = createWallSconce(brassMat);
+                sconce.rotation.y = -Math.PI / 2;
+                sconce.position.set(ROOM.width / 2 - 0.03, 2.55, zPos);
+                scene.add(sconce);
+            });
+
+            // --- 3. PAREDE ESQUERDA (X = -2.6): ARANDELAS ---
+            [-3.5, 0, 3.5].forEach(zPos => {
+                const sconce = createWallSconce(brassMat);
+                sconce.rotation.y = Math.PI / 2;
+                sconce.position.set(-ROOM.width / 2 + 0.03, 2.55, zPos);
+                scene.add(sconce);
+            });
+
+            // --- 4. PAREDE TRASEIRA (Z = +6.0): PORTA CLÃSSICA (SEM ESTANTES/LIVROS) ---
+            const door = createClassicDoor(darkWoodMat, woodMat, brassMat);
+            door.rotation.y = Math.PI;
+            door.position.set(0, 0, ROOM.depth / 2 - 0.04);
+            scene.add(door);
+
+            const backSconce = createWallSconce(brassMat);
+            backSconce.rotation.y = Math.PI;
+            backSconce.position.set(0, 2.70, ROOM.depth / 2 - 0.04);
+            scene.add(backSconce);
+
+            // --- PARTÃCULAS SUTIS DE POEIRA DOURADA ---
+            const particleCount = 40;
+            const particleGeo = new THREE.BufferGeometry();
+            const positions = new Float32Array(particleCount * 3);
+            for (let i = 0; i < particleCount; i++) {
+                positions[i * 3] = (Math.random() - 0.5) * (ROOM.width - 0.8);
+                positions[i * 3 + 1] = 0.4 + Math.random() * (ROOM.height - 0.7);
+                positions[i * 3 + 2] = (Math.random() - 0.5) * (ROOM.depth - 0.8);
+            }
+            particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const particleMat = new THREE.PointsMaterial({
+                color: 0xffdf9e,
+                size: 0.028,
+                transparent: true,
+                opacity: 0.48,
+                depthWrite: false
+            });
+            dustParticles = new THREE.Points(particleGeo, particleMat);
+            scene.add(dustParticles);
+
+            // --- ILUMINAÃ‡ÃƒO ACONCHEGANTE E CLÃSSICA ---
+            ambientLight = new THREE.AmbientLight(0x9c8878, 0.72);
+            scene.add(ambientLight);
+
+            dirLight = new THREE.DirectionalLight(0xfef3c7, 0.50);
+            dirLight.position.set(1.2, 3.0, 1.5);
+            scene.add(dirLight);
+
+            warmLights = [];
+            [-3, 0, 3].forEach(zPos => {
+                const pt = new THREE.PointLight(0xffcca0, 1.15, 8.0, 1.7);
+                pt.position.set(0, 2.95, zPos);
+                scene.add(pt);
+                warmLights.push(pt);
+            });
+        }
+
+        // ==========================================================
+        // 3. FÃSICA DE MOVIMENTO FPS & COLISÃ•ES AABB
+        // ==========================================================
+        function clampPlayerWithCollisions(nextX, nextZ) {
+            // Limites internos considerando profundidade das estantes nas 4 paredes + raio do jogador
+            const minX = -ROOM.width / 2 + 0.44 + player.radius;
+            const maxX =  ROOM.width / 2 - 0.44 - player.radius;
+            const minZ = -ROOM.depth / 2 + 0.52 + player.radius;
+            const maxZ =  ROOM.depth / 2 - 0.42 - player.radius;
+
+            let x = Math.max(minX, Math.min(maxX, nextX));
+            let z = Math.max(minZ, Math.min(maxZ, nextZ));
+
+            // ColisÃ£o AABB com mÃ³veis (mesa de leitura)
+            for (const box of COLLIDERS) {
+                const bMinX = box.minX - player.radius;
+                const bMaxX = box.maxX + player.radius;
+                const bMinZ = box.minZ - player.radius;
+                const bMaxZ = box.maxZ + player.radius;
+
+                if (x > bMinX && x < bMaxX && z > bMinZ && z < bMaxZ) {
+                    // Resolve pelo eixo de menor penetraÃ§Ã£o
+                    const penLeft = Math.abs(x - bMinX);
+                    const penRight = Math.abs(bMaxX - x);
+                    const penTop = Math.abs(z - bMinZ);
+                    const penBottom = Math.abs(bMaxZ - z);
+                    const minPen = Math.min(penLeft, penRight, penTop, penBottom);
+
+                    if (minPen === penRight) x = bMaxX;
+                    else if (minPen === penLeft) x = bMinX;
+                    else if (minPen === penBottom) z = bMaxZ;
+                    else z = bMinZ;
+                }
+            }
+
+            return { x, z };
+        }
+
+        function updatePlayerMovement(dt) {
+            if (isSitting && activeDeskPos) {
+                player.pos.set(activeDeskPos.x, 1.46, activeDeskPos.z + 0.58);
+                camera.position.copy(player.pos);
+                camera.rotation.y = player.yaw;
+                camera.rotation.x = player.pitch;
+                return;
+            if (!authReady) { camera.position.copy(player.pos); camera.rotation.order='YXZ'; camera.rotation.y = player.yaw; camera.rotation.x = player.pitch; return; }
+            }
+
+            // DireÃ§Ãµes horizontais baseadas no yaw atual da cÃ¢mera
+            const forwardX = -Math.sin(player.yaw);
+            const forwardZ = -Math.cos(player.yaw);
+            const rightX = Math.cos(player.yaw);
+            const rightZ = -Math.sin(player.yaw);
+
+            let inputX = 0;
+            let inputZ = 0;
+
+            if (player.keys.forward)  { inputX += forwardX; inputZ += forwardZ; }
+            if (player.keys.backward) { inputX -= forwardX; inputZ -= forwardZ; }
+            if (player.keys.right)    { inputX += rightX;   inputZ += rightZ; }
+            if (player.keys.left)     { inputX -= rightX;   inputZ -= rightZ; }
+
+            const inputLen = Math.hypot(inputX, inputZ);
+            const moveSpeed = player.isCrouching ? player.speed * 0.62 : player.speed;
+
+            if (inputLen > 0) {
+                inputX = (inputX / inputLen) * moveSpeed;
+                inputZ = (inputZ / inputLen) * moveSpeed;
+            }
+
+            // AceleraÃ§Ã£o / desaceleraÃ§Ã£o suave
+            const smooth = Math.min(1, dt * 11);
+            player.vel.x += (inputX - player.vel.x) * smooth;
+            player.vel.z += (inputZ - player.vel.z) * smooth;
+
+            const nextX = player.pos.x + player.vel.x * dt;
+            const nextZ = player.pos.z + player.vel.z * dt;
+            const resolved = clampPlayerWithCollisions(nextX, nextZ);
+
+            player.pos.x = resolved.x;
+            player.pos.z = resolved.z;
+
+            // TransiÃ§Ã£o suave de altura ao agachar (C ou Shift)
+            const targetEye = player.isCrouching ? player.crouchHeight : player.standHeight;
+            player.eyeHeight += (targetEye - player.eyeHeight) * Math.min(1, dt * 10);
+
+            // Head-bobbing discreto ao caminhar
+            const horizSpeed = Math.hypot(player.vel.x, player.vel.z);
+            let bobOffset = 0;
+            if (horizSpeed > 0.15) {
+                player.bobTimer += dt * (player.isCrouching ? 6.5 : 9.0);
+                bobOffset = Math.sin(player.bobTimer) * 0.028 * Math.min(1, horizSpeed / moveSpeed);
+            }
+
+            camera.position.set(player.pos.x, player.eyeHeight + bobOffset, player.pos.z);
+            camera.rotation.y = player.yaw;
+            camera.rotation.x = player.pitch;
+        }
+
+        function openDeskModal(){ if (!authReady) { const lm=document.getElementById('login-modal'); if(lm) lm.classList.remove('hidden'); return; } const modal = document.getElementById('desk-select-modal'); if (modal) modal.classList.remove('hidden'); }
+        function sitAtDesk(x, z) {
+            if (!authReady) { const lm=document.getElementById('login-modal'); if(lm) lm.classList.remove('hidden'); return; }
+            isSitting = true; activeDeskPos = new THREE.Vector3(x, 0, z); activeDeskId = x.toFixed(2) + '_' + z.toFixed(2);
+            standingPos.copy(player.pos); standingYaw = player.yaw; standingPitch = player.pitch;
+            player.pos.set(x, 1.46, z + 0.58); player.yaw = 0; player.pitch = 0.02;
+            const dm=document.getElementById('desk-select-modal'); if(dm) dm.classList.add('hidden');
+            const seatPrompt=document.getElementById('seat-prompt'); if(seatPrompt) seatPrompt.classList.add('hidden');
+            const sh=document.getElementById('sitting-hud'); if(sh) sh.classList.remove('hidden');
+            showToast('Voce sentou na mesa escolhida!'); if (typeof sendPresence === 'function') sendPresence(true); if (typeof logRoomEvent === 'function') logRoomEvent('sit', { deskId: activeDeskId, x, z });
+        }
+        function standUp() { if (!isSitting) return; isSitting=false; activeDeskPos=null; activeDeskId=''; player.pos.copy(standingPos); player.yaw=standingYaw; player.pitch=standingPitch; const sh=document.getElementById('sitting-hud'); if(sh) sh.classList.add('hidden'); showToast('Voce levantou da cadeira.'); sendPresence(true); }
+
+        function resetPlayerPosition() {
+            player.pos.set(0.0, 1.38, 4.5);
+            player.vel.set(0, 0, 0);
+            player.yaw = 0;
+            player.pitch = 0.02;
+            player.isCrouching = false;
+            isSitting = false;
+            activeDeskPos = null;
+            activeDeskId = '';
+            const sh2=document.getElementById('sitting-hud'); if(sh2) sh2.classList.add('hidden');
+            document.getElementById('desk-select-modal').classList.add('hidden');
+            showToast('PosiÃ§Ã£o resetada');
+        }
+
+        /**
+         * Loop principal de renderizaÃ§Ã£o 3D
+         */
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const t = clock.getElapsedTime();
+
+            if (isScreenSharing) {
+                updateBoardTexture();
+            }
+
+            updatePlayerMovement(dt);
+
+            const promptEl = document.getElementById('seat-prompt');
+            if (!isSitting) {
+                promptEl.classList.remove('hidden');
+            } else {
+                promptEl.classList.add('hidden');
+            }
+
+            if (dustParticles) {
+                dustParticles.rotation.y = t * 0.018;
+                dustParticles.position.y = Math.sin(t * 0.35) * 0.04;
+            }
+
+            const expModal = document.getElementById('expanded-monitor-modal');
+            if (expModal && !expModal.classList.contains('hidden') && boardCompositeCanvas) {
+                const expCanvas = document.getElementById('expanded-monitor-canvas');
+                if (expCanvas) {
+                    if (expCanvas.width !== boardCompositeCanvas.width) {
+                        expCanvas.width = boardCompositeCanvas.width;
+                        expCanvas.height = boardCompositeCanvas.height;
+                    }
+                    const expCtx = expCanvas.getContext('2d');
+                    expCtx.drawImage(boardCompositeCanvas, 0, 0);
+                }
+            }
+
+            if (typeof updateRemoteAvatars === 'function') updateRemoteAvatars(dt);
+            if (authReady && (player.keys.forward||player.keys.backward||player.keys.left||player.keys.right) && typeof sendPresence === 'function') sendPresence(false);
+            renderer.render(scene, camera);
+        }
+
+        // ==========================================================
+        // 4. CONTROLES FPS (POINTER LOCK + FALLBACK) & DESENHO 3D
+        // ==========================================================
+        let drawEnabled = false;
+        let isDrawing = false;
+        let drawColor = '#0f172a';
+        let lastDrawUV = null;
+        let uiHidden = false;
+
+        function getBoardHitUV(clientX, clientY) {
+            if (!boardScreenMesh || !camera) return null;
+            pointer.x = (clientX / window.innerWidth) * 2 - 1;
+            pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(pointer, camera);
+            const hits = raycaster.intersectObject(boardScreenMesh);
+            if (hits.length > 0 && hits[0].uv) {
+                return {
+                    x: hits[0].uv.x * BOARD_TEX_W,
+                    y: (1 - hits[0].uv.y) * BOARD_TEX_H
+                };
+            }
+            return null;
+        }
+
+        function updateCrosshairVisibility() {
+            const crosshair = document.getElementById('fps-crosshair');
+            const canvas = document.getElementById('bg-canvas');
+            if (isPointerLocked && !uiHidden) {
+                crosshair.classList.remove('opacity-0');
+                crosshair.classList.add('opacity-100');
+                canvas.classList.add('fps-active');
+            } else {
+                crosshair.classList.remove('opacity-100');
+                crosshair.classList.add('opacity-0');
+                canvas.classList.remove('fps-active');
+            }
+        }
+
+        function requestFPSLock() {
+            if (!authReady) { showToast('Faca login para entrar na sala.'); const lm=document.getElementById('login-modal'); if(lm) lm.classList.remove('hidden'); return; }
+            if (drawEnabled) {
+                showToast('Desative o modo Desenhar para entrar no modo FPS');
+                return;
+            }
+            const canvas = document.getElementById('bg-canvas');
+            if (canvas.requestPointerLock) {
+                try {
+                    canvas.requestPointerLock();
+                } catch (e) {
+                    showToast('Use arrastar o mouse + WASD para se movimentar');
+                }
+            }
+        }
+
+        function setupCameraAndDrawControls() {
+            const canvas = document.getElementById('bg-canvas');
+
+            // Eventos de Pointer Lock
+            document.addEventListener('pointerlockchange', () => {
+                isPointerLocked = (document.pointerLockElement === canvas);
+                updateCrosshairVisibility();
+                if (isPointerLocked) {
+                    document.getElementById('settings-drawer').classList.add('hidden');
+                }
+            });
+
+            // Movimento do mouse (Pointer Lock 360Â° ou arrastar)
+            window.addEventListener('mousemove', (e) => {
+                if (isPointerLocked) {
+                    player.yaw -= e.movementX * 0.0022;
+                    player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - e.movementY * 0.0022));
+                    return;
+                }
+
+                if (isDrawing && drawEnabled) {
+                    const hit = getBoardHitUV(e.clientX, e.clientY);
+                    if (hit && lastDrawUV) {
+                        boardDrawCtx.strokeStyle = drawColor;
+                        boardDrawCtx.beginPath();
+                        boardDrawCtx.moveTo(lastDrawUV.x, lastDrawUV.y);
+                        boardDrawCtx.lineTo(hit.x, hit.y);
+                        boardDrawCtx.stroke();
+                        lastDrawUV = hit;
+                        updateBoardTexture();
+                    }
+                    return;
+                }
+
+                if (isDraggingCamera) {
+                    const dx = e.clientX - prevPointerX;
+                    const dy = e.clientY - prevPointerY;
+                    prevPointerX = e.clientX;
+                    prevPointerY = e.clientY;
+                    player.yaw -= dx * 0.004;
+                    player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - dy * 0.0035));
+                }
+            });
+
+            canvas.addEventListener('mousedown', (e) => {
+                if (drawEnabled) {
+                    const hit = getBoardHitUV(e.clientX, e.clientY);
+                    if (hit) {
+                        e.preventDefault();
+                        if (!isAdmin()) { showToast('Apenas o admin pode desenhar na lousa.'); return; }
+                        isDrawing = true;
+                        lastDrawUV = hit;
+                        boardDrawCtx.fillStyle = drawColor;
+                        boardDrawCtx.beginPath();
+                        boardDrawCtx.arc(hit.x, hit.y, 3, 0, Math.PI * 2);
+                        boardDrawCtx.fill();
+                        updateBoardTexture();
+                        return;
+                    }
+                }
+                isDraggingCamera = true;
+                prevPointerX = e.clientX;
+                prevPointerY = e.clientY;
+            });
+
+            // Duplo clique no canvas ativa Pointer Lock rapidamente
+            canvas.addEventListener('dblclick', () => {
+                if (!drawEnabled && !isPointerLocked) {
+                    requestFPSLock();
+                }
+            });
+
+            window.addEventListener('mouseup', () => {
+                isDraggingCamera = false;
+                isDrawing = false;
+                lastDrawUV = null;
+            });
+
+            // Suporte a toque (Mobile / Tablet)
+            canvas.addEventListener('touchstart', (e) => {
+                if (e.touches.length !== 1) return;
+                const t = e.touches[0];
+                if (drawEnabled) {
+                    const hit = getBoardHitUV(t.clientX, t.clientY);
+                    if (hit) {
+                        e.preventDefault();
+                        if (!isAdmin()) { showToast('Apenas o admin pode desenhar na lousa.'); return; }
+                        isDrawing = true;
+                        lastDrawUV = hit;
+                        boardDrawCtx.fillStyle = drawColor;
+                        boardDrawCtx.beginPath();
+                        boardDrawCtx.arc(hit.x, hit.y, 3, 0, Math.PI * 2);
+                        boardDrawCtx.fill();
+                        updateBoardTexture();
+                        return;
+                    }
+                }
+                isDraggingCamera = true;
+                prevPointerX = t.clientX;
+                prevPointerY = t.clientY;
+            }, { passive: false });
+
+            window.addEventListener('touchmove', (e) => {
+                if (e.touches.length !== 1) return;
+                const t = e.touches[0];
+                if (isDrawing && drawEnabled) {
+                    const hit = getBoardHitUV(t.clientX, t.clientY);
+                    if (hit && lastDrawUV) {
+                        e.preventDefault();
+                        boardDrawCtx.strokeStyle = drawColor;
+                        boardDrawCtx.beginPath();
+                        boardDrawCtx.moveTo(lastDrawUV.x, lastDrawUV.y);
+                        boardDrawCtx.lineTo(hit.x, hit.y);
+                        boardDrawCtx.stroke();
+                        lastDrawUV = hit;
+                        updateBoardTexture();
+                    }
+                    return;
+                }
+                if (isDraggingCamera) {
+                    const dx = t.clientX - prevPointerX;
+                    const dy = t.clientY - prevPointerY;
+                    prevPointerX = t.clientX;
+                    prevPointerY = t.clientY;
+                    player.yaw -= dx * 0.005;
+                    player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - dy * 0.004));
+                }
+            }, { passive: false });
+
+            window.addEventListener('touchend', () => {
+                isDraggingCamera = false;
+                isDrawing = false;
+                lastDrawUV = null;
+            });
+
+            // Controles de Teclado (WASD / Setas / C / Shift / R / H / E)
+            window.addEventListener('keydown', (e) => {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+                const k = (e.key || '').toLowerCase();
+
+                // Push-to-talk: segurar ESPA?O fala para todos
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    if (!e.repeat) if (window.startPTT) window.startPTT();
+                    return;
+                }
+
+                if (k === 'w' || e.key === 'ArrowUp') player.keys.forward = true;
+                if (k === 's' || e.key === 'ArrowDown') player.keys.backward = true;
+                if (k === 'a' || e.key === 'ArrowLeft') player.keys.left = true;
+                if (k === 'd' || e.key === 'ArrowRight') player.keys.right = true;
+                if (k === 'c' || e.key === 'Shift') player.isCrouching = true;
+                if (k === 'q') {
+                    const expModal = document.getElementById('expanded-monitor-modal');
+                    if (expModal) {
+                        const willOpen = expModal.classList.contains('hidden');
+                        expModal.classList.toggle('hidden');
+                        if (willOpen) {
+                            if (document.pointerLockElement) document.exitPointerLock();
+                            isPointerLocked = false;
+                            isDraggingCamera = false;
+                            showToast('Monitor expandido!');
+                        } else {
+                            showToast('Monitor minimizado.');
+                        }
+                    }
+                }
+
+                if (k === 'e') {
+                    if (!authReady) { const lm=document.getElementById('login-modal'); if(lm) lm.classList.remove('hidden'); return; }
+                    if (!isSitting) { if (document.pointerLockElement) document.exitPointerLock(); isPointerLocked=false; isDraggingCamera=false; openDeskModal(); }
+                    else { standUp(); }
+                    return;
+                }
+
+                if (e.key === 'Escape') {
+                    const deskModal = document.getElementById('desk-select-modal');
+                    if (deskModal && !deskModal.classList.contains('hidden')) { deskModal.classList.add('hidden'); }
+                    else if (isSitting) { standUp(); }
+                }
+
+                if ((k === 'w' || k === 'a' || k === 's' || k === 'd' || e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') && isSitting) {
+                    standUp();
+                    if (k === 'w' || e.key === 'ArrowUp') player.keys.forward = true;
+                    if (k === 's' || e.key === 'ArrowDown') player.keys.backward = true;
+                    if (k === 'a' || e.key === 'ArrowLeft') player.keys.left = true;
+                    if (k === 'd' || e.key === 'ArrowRight') player.keys.right = true;
+                }
+            });
+
+            window.addEventListener('blur', () => { if (window.stopPTT) window.stopPTT(); });
+            window.addEventListener('keyup', (e) => {
+                if (e.code === 'Space') { e.preventDefault(); if (window.stopPTT) window.stopPTT(); return; }
+                const k = (e.key || '').toLowerCase();
+                if (k === 'w' || e.key === 'ArrowUp') player.keys.forward = false;
+                if (k === 's' || e.key === 'ArrowDown') player.keys.backward = false;
+                if (k === 'a' || e.key === 'ArrowLeft') player.keys.left = false;
+                if (k === 'd' || e.key === 'ArrowRight') player.keys.right = false;
+                if (k === 'c' || e.key === 'Shift') player.isCrouching = false;
+            });
+
+            // Cores da caneta e limpar lousa
+            document.querySelectorAll('.draw-color-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    drawColor = btn.dataset.color;
+                    document.querySelectorAll('.draw-color-btn').forEach(b => b.classList.remove('ring-2', 'ring-sky-400'));
+                    btn.classList.add('ring-2', 'ring-sky-400');
+                });
+            });
+
+            document.getElementById('clear-draw-btn').addEventListener('click', () => {
+                if(!isAdmin()){ showToast('Apenas o admin pode limpar a lousa.'); return; }
+                if (boardDrawCtx) {
+                    boardDrawCtx.clearRect(0, 0, BOARD_TEX_W, BOARD_TEX_H);
+                    updateBoardTexture();
+                }
+            });
+        }
+
+        // ==========================================================
+        // 5. CONTROLES DO ESTÃšDIO & PERSONALIZAÃ‡ÃƒO
+        // ==========================================================
+        function buildDeskOptions(){
+          const desks=[
+            {x:-2.8,z:-1.8,label:'Frente Esquerda'},{x:-2.8,z:0.8,label:'Meio Esquerda'},{x:-2.8,z:3.4,label:'Fundo Esquerda'},
+            {x:2.8,z:-1.8,label:'Frente Direita'},{x:2.8,z:0.8,label:'Meio Direita'},{x:2.8,z:3.4,label:'Fundo Direita'}
+          ];
+          window.__desks = desks;
+          const box=document.getElementById('desk-options'); if(!box) return; box.innerHTML='';
+          desks.forEach((d,i)=>{ const b=document.createElement('button'); b.className='bg-white/10 hover:bg-white/20 text-white text-sm rounded-xl px-3 py-2 border border-white/10 text-left'; b.textContent=(i+1)+'. '+d.label; b.onclick=()=>sitAtDesk(d.x,d.z); box.appendChild(b); });
+        }
+        function setupStudioControls() {
+            const loginBtn = document.getElementById('login-submit-btn');
+            if (loginBtn) loginBtn.addEventListener('click', doLogin);
+            const lp = document.getElementById('login-password'); if (lp) lp.addEventListener('keydown', (e)=>{ if(e.key==='Enter') doLogin(); });
+            const le = document.getElementById('login-email'); if (le) le.addEventListener('keydown', (e)=>{ if(e.key==='Enter') document.getElementById('login-password')?.focus(); });
+            const drawer = document.getElementById('settings-drawer');
+            const controlsWrap = document.getElementById('studio-controls');
+            const gameHud = document.getElementById('game-hud');
+            const openBtn = document.getElementById('open-drawer-btn');
+            const closeBtn = document.getElementById('close-drawer-btn');
+            const hideUiBtn = document.getElementById('btn-hide-ui');
+            const enterFpsBtn = document.getElementById('btn-enter-fps');
+
+            const toggleUI = () => {
+                uiHidden = !uiHidden;
+                if (uiHidden) {
+                    controlsWrap.classList.add('opacity-0', 'pointer-events-none');
+                    gameHud.classList.add('opacity-0');
+                    showToast('HUD oculta â€” pressione H para exibir novamente');
+                } else {
+                    controlsWrap.classList.remove('opacity-0', 'pointer-events-none');
+                    gameHud.classList.remove('opacity-0');
+                }
+                updateCrosshairVisibility();
+            };
+
+            document.getElementById('open-drawer-btn').addEventListener('click', () => drawer.classList.toggle('hidden'));
+            document.getElementById('close-drawer-btn').addEventListener('click', () => drawer.classList.add('hidden'));
+            document.getElementById('close-desk-modal-btn').addEventListener('click', () => {
+                document.getElementById('desk-select-modal').classList.add('hidden');
+            });
+            hideUiBtn.addEventListener('click', toggleUI);
+            enterFpsBtn.addEventListener('click', () => { if (!authReady) { showToast('Faca login para entrar na sala.'); const lm=document.getElementById('login-modal'); if(lm) lm.classList.remove('hidden'); return; } requestFPSLock(); });
+
+            window.addEventListener('keydown', (e) => {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+                if (e.key.toLowerCase() === 'h') toggleUI();
+            });
+
+            // Modos da Lousa 3D (Branco, Chroma, Escuro)
+            const videoEl = document.getElementById('screen-share-video');
+
+            
+        function setBoardMode(mode){
+            boardMode = mode || 'white';
+            document.querySelectorAll('.screen-mode-btn').forEach(b => {
+                b.classList.remove('bg-amber-500/25', 'border-amber-400/60', 'text-amber-100');
+                b.classList.add('bg-white/5', 'border-white/10', 'text-slate-200');
+            });
+            const btn = document.querySelector('.screen-mode-btn[data-screen="'+boardMode+'"]');
+            if(btn){ btn.classList.remove('bg-white/5', 'border-white/10', 'text-slate-200'); btn.classList.add('bg-amber-500/25', 'border-amber-400/60', 'text-amber-100'); }
+            updateBoardTexture();
+        }
+
+        document.querySelectorAll('.screen-mode-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if(!isAdmin()){ showToast('Apenas o admin pode controlar a lousa.'); return; }
+                    boardMode = btn.dataset.screen;
+                    uploadedSlideImg = null;
+                    lastRoomSlideUrl = '';
+                    isScreenSharing = false;
+                    if (videoEl.srcObject) {
+                        videoEl.srcObject.getTracks().forEach(tr => tr.stop());
+                        videoEl.srcObject = null;
+                    }
+                    updateBoardTexture();
+                    postRoomState({boardMode: boardMode, slideUrl: ''});
+
+                    document.querySelectorAll('.screen-mode-btn').forEach(b => {
+                        b.classList.remove('bg-white/15', 'border-sky-400/60', 'text-white');
+                        b.classList.add('bg-white/5', 'border-white/10', 'text-slate-200');
+                    });
+                    btn.classList.remove('bg-white/5', 'border-white/10', 'text-slate-200');
+                    btn.classList.add('bg-white/15', 'border-sky-400/60', 'text-white');
+                });
+            });
+
+            // Compartilhar Tela na Lousa 3D (transmissão ao vivo por frames para todos)
+            let liveShareInterval = null;
+            let liveShareBusy = false;
+            let liveShareSeq = 0;
+            let isLiveSharingLocal = false;
+            const liveShareCanvas = document.createElement('canvas');
+            const liveShareCtx = liveShareCanvas.getContext('2d');
+
+            // desbloqueio de ?udio (autoplay policy)
+            let audioUnlocked = false;
+            function unlockAudioOnce(){
+                if (audioUnlocked) return;
+                audioUnlocked = true;
+                try { const Ctx = window.AudioContext || window.webkitAudioContext; if(Ctx){ const ctx=new Ctx(); const o=ctx.createOscillator(); const g=ctx.createGain(); g.gain.value=0.0001; o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+0.02); } } catch(e){}
+            }
+            window.addEventListener('pointerdown', unlockAudioOnce, {once:true});
+            window.addEventListener('keydown', unlockAudioOnce, {once:true});
+
+            // --- Push-to-talk (segurar ESPA?O para falar) ---
+            let pttActive = false;
+            let pttStarting = false;
+            let localMicStream = null;
+            const pttPeers = new Map(); // email -> RTCPeerConnection
+            const remoteAudioEls = new Map(); // email -> audio
+            const pendingIce = new Map(); // email -> []
+            let lastKnownUsers = [];
+            const ICE_SERVERS = [
+                { urls: 'stun:stun.l.google.com:19302' },
+                { urls: 'stun:stun1.l.google.com:19302' },
+                { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+                { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+                { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+            ];
+
+            function getOtherUsers() {
+                const myEmail = (currentUser && (currentUser.email||'').toLowerCase()) || '';
+                const mySession = String(currentSessionId || localStorage.getItem('sala_session_id') || '');
+                return (lastKnownUsers||[]).filter(u => {
+                    const sid = String(u.sessionId || '');
+                    const em = (u.email||'').toLowerCase();
+                    // Se sabemos nosso sessionId, filtra s? a pr?pria sess?o (permite mesma conta em outro dispositivo)
+                    if (mySession && sid) return sid !== mySession;
+                    // Sem sessionId local: n?o filtrar por e-mail (pode ser mesma conta em outro dispositivo)
+                    // S? evita auto-conex?o quando n?o h? sessionId em nenhum lado e ? o ?nico registro daquele e-mail
+                    if (!mySession && sid) return true;
+                    if (!mySession && !sid && myEmail && em === myEmail) {
+                        const sameEmailCount = (lastKnownUsers||[]).filter(x => (x.email||'').toLowerCase()===myEmail).length;
+                        return sameEmailCount > 1 ? true : false;
+                    }
+                    return true;
+                });
+            }
+            function showPtt(on) {
+                const el = document.getElementById('ptt-indicator');
+                if (el) el.classList.toggle('hidden', !on);
+            }
+            async function ensureMic() {
+                if (localMicStream) return localMicStream;
+                localMicStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation:true, noiseSuppression:true, autoGainControl:true }, video:false });
+                return localMicStream;
+            }
+            function closePttPeers() {
+                for (const [email, pc] of pttPeers.entries()) { try { pc.close(); } catch(e){} }
+                pttPeers.clear();
+                pendingIce.clear();
+            }
+            async function postSignal(toUser, kind, payload) {
+                try {
+                    const body = { salaSlug: ROOM_SLUG, kind, payload, fromSessionId: (currentSessionId || localStorage.getItem('sala_session_id') || '') };
+                    if (toUser && typeof toUser === 'object') {
+                        body.toEmail = (toUser.email||'').toLowerCase();
+                        body.toSessionId = toUser.sessionId || '';
+                    } else {
+                        body.toEmail = (toUser||'').toLowerCase();
+                    }
+                    await apiFetch('/api/sala-aula/signal', { method:'POST', body: JSON.stringify(body) });
+                } catch(e) { console.warn('signal fail', e); }
+            }
+            async function startPTT() {
+                if (pttActive || pttStarting) return;
+                if (!authReady) { showToast('Fa?a login para falar.'); return; }
+                /* permite falar mesmo sentado */
+                pttStarting = true;
+                showToast('Ativando microfone...');
+                try { if (!currentSessionId) { await sendPresence(true); } } catch(e) {}
+                // garante lista de usuarios atualizada antes de conectar
+                try {
+                    const rr = await apiFetch('/api/sala-aula/state?salaSlug=' + encodeURIComponent(ROOM_SLUG), { method:'GET' });
+                    if (rr.ok) {
+                        const dd = await rr.json().catch(()=>null);
+                        if (dd && Array.isArray(dd.users)) {
+                            const seen = new Set();
+                            lastKnownUsers = dd.users.filter(u => { const id = String(u.sessionId||u.email||''); if(!id || seen.has(id)) return false; seen.add(id); return true; });
+                            const countEl = document.getElementById('presence-count');
+                            if (countEl) countEl.textContent = lastKnownUsers.length + ' online';
+                            console.log('[PTT] state refresh users=', lastKnownUsers.map(u=>({email:u.email, sessionId:u.sessionId})));
+                        } else {
+                            console.warn('[PTT] state refresh sem users', dd);
+                        }
+                    } else {
+                        console.warn('[PTT] state refresh falhou', rr.status);
+                        if (rr.status === 401) { showToast('Sess?o expirada. Recarregue (Ctrl+F5) e fa?a login novamente.'); pttStarting=false; return; }
+                    }
+                } catch(e) { console.warn('[PTT] state refresh erro', e); }
+                try {
+                    const stream = await ensureMic();
+                    stream.getAudioTracks().forEach(t => { t.enabled = true; });
+                    console.log('[PTT] mic tracks', stream.getAudioTracks().map(t=>({enabled:t.enabled, muted:t.muted, readyState:t.readyState, label:t.label})));
+                    pttActive = true;
+                    showPtt(true);
+                    closePttPeers();
+                    const others = getOtherUsers();
+                    console.log('[PTT] start', { mySession: String(currentSessionId||localStorage.getItem('sala_session_id')||''), myEmail: (currentUser&&currentUser.email)||'', users: (lastKnownUsers||[]).map(u=>({email:u.email, sessionId:u.sessionId})), others: others.map(o=>({email:o.email, sessionId:o.sessionId})) });
+                    if (!others.length) { showToast('Ningu?m online para ouvir agora (outro usu?rio/sess?o precisa estar logado na sala).'); }
+                    else { showToast('Microfone ativo. Falando para ' + others.length + ' pessoa(s)...'); }
+                    for (const u of others) {
+                        const email = (u.email||'').toLowerCase();
+                        if (!email) continue;
+                        const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+                        pttPeers.set(email, pc);
+                        stream.getAudioTracks().forEach(t => { t.enabled = true; pc.addTrack(t, stream); });
+                        pc.onicecandidate = (ev) => { if (ev.candidate) postSignal(u, 'ice', ev.candidate); };
+                        pc.onconnectionstatechange = () => {
+                            console.log('[PTT] pc state', email, pc.connectionState);
+                            if (['failed','disconnected','closed'].includes(pc.connectionState)) { try{pc.close();}catch(e){} pttPeers.delete(email); }
+                        };
+                        const offer = await pc.createOffer({ offerToReceiveAudio: false });
+                        await pc.setLocalDescription(offer);
+                        await postSignal(u, 'offer', { sdp: pc.localDescription });
+                        console.log('[PTT] offer sent to', email, u.sessionId||'');
+                    }
+                } catch (err) {
+                    console.warn('PTT start error', err);
+                    showToast('N?o foi poss?vel acessar o microfone. Permita o microfone no navegador.');
+                    pttActive = false;
+                    showPtt(false);
+                    if (localMicStream) { try { localMicStream.getTracks().forEach(t => t.stop()); } catch(e){} localMicStream = null; }
+                } finally {
+                    pttStarting = false;
+                }
+            }
+            async function stopPTT() {
+                if (!pttActive && !pttStarting) return;
+                pttActive = false;
+                pttStarting = false;
+                showPtt(false);
+                // avisa os outros para fechar audio
+                const others = getOtherUsers();
+                for (const u of others) { const email=(u.email||'').toLowerCase(); if(email) postSignal(u,'ptt-stop',{}); }
+                closePttPeers();
+                if (localMicStream) {
+                    try { localMicStream.getTracks().forEach(t => t.stop()); } catch(e){}
+                    localMicStream = null;
+                }
+            }
+            async function handleSignal(sig) {
+                if (!sig || !sig.kind) return;
+                const from = (sig.fromEmail||'').toLowerCase();
+                if (!from) return;
+                if (sig.kind === 'offer') {
+                    try {
+                        // receptor: cria pc e responde
+                        let pc = pttPeers.get(from);
+                        if (pc) { try{pc.close();}catch(e){} }
+                        pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+                        pttPeers.set(from, pc);
+                        pc.ontrack = (ev) => {
+                            let el = remoteAudioEls.get(from);
+                            if (!el) { el = document.createElement('audio'); el.autoplay = true; el.playsInline = true; el.dataset.from = from; el.style.display='none'; document.body.appendChild(el); remoteAudioEls.set(from, el); }
+                            el.srcObject = ev.streams[0];
+                            el.volume = 1.0;
+                            el.muted = false;
+                            const p = el.play(); if (p && p.catch) p.catch(()=>{ showToast('Clique na tela para ouvir o áudio.'); const retry=()=>{ el.play().catch(()=>{}); window.removeEventListener('pointerdown',retry); window.removeEventListener('keydown',retry); }; window.addEventListener('pointerdown',retry,{once:true}); window.addEventListener('keydown',retry,{once:true}); });
+                            showToast((sig.fromNome || from) + ' está falando...');
+                            console.log('[PTT] audio track received from', from);
+                        };
+                        pc.onicecandidate = (ev) => { if (ev.candidate) postSignal({email:from, sessionId:sig.fromSessionId||''}, 'ice', ev.candidate); };
+                        pc.onconnectionstatechange = () => {
+                            if (['failed','disconnected','closed'].includes(pc.connectionState)) {
+                                const el = remoteAudioEls.get(from); if (el){ try{el.srcObject=null; el.remove();}catch(e){} remoteAudioEls.delete(from); }
+                                try{pc.close();}catch(e){} pttPeers.delete(from);
+                            }
+                        };
+                        const remoteSdp = sig.payload && (sig.payload.sdp || sig.payload);
+                        await pc.setRemoteDescription(new RTCSessionDescription(remoteSdp));
+                        const queued = pendingIce.get(from) || [];
+                        for (const cand of queued) { try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch(e){} }
+                        pendingIce.delete(from);
+                        const answer = await pc.createAnswer();
+                        await pc.setLocalDescription(answer);
+                        await postSignal({email:from, sessionId:sig.fromSessionId||''}, 'answer', { sdp: pc.localDescription });
+                        console.log('[PTT] answer sent to', from);
+                    } catch(e) { console.warn('handle offer error', e); }
+                } else if (sig.kind === 'answer') {
+                    const pc = pttPeers.get(from);
+                    if (pc && sig.payload && (sig.payload.sdp || sig.payload.type)) {
+                        try {
+                            const remoteSdp = sig.payload.sdp || sig.payload;
+                            await pc.setRemoteDescription(new RTCSessionDescription(remoteSdp));
+                            const queued = pendingIce.get(from) || [];
+                            for (const cand of queued) { try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch(e){} }
+                            pendingIce.delete(from);
+                        } catch(e) { console.warn('answer err', e); }
+                    }
+                } else if (sig.kind === 'ice') {
+                    const pc = pttPeers.get(from);
+                    const cand = sig.payload && (sig.payload.candidate ? sig.payload : (sig.payload.sdpMid !== undefined ? sig.payload : null));
+                    if (pc && pc.remoteDescription && pc.remoteDescription.type && cand) {
+                        try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch(e) { /* ignore */ }
+                    } else if (cand) {
+                        const q = pendingIce.get(from) || []; q.push(cand); pendingIce.set(from, q);
+                    }
+                } else if (sig.kind === 'ptt-stop') {
+                    const pc = pttPeers.get(from);
+                    if (pc) { try{pc.close();}catch(e){} pttPeers.delete(from); }
+                    const el = remoteAudioEls.get(from); if (el){ try{el.srcObject=null; el.remove();}catch(e){} remoteAudioEls.delete(from); }
+                    pendingIce.delete(from);
+                }
+            }
+            async function pollSignals() {
+                try {
+                    const sid = encodeURIComponent(currentSessionId || localStorage.getItem('sala_session_id') || '');
+                    const r = await apiFetch('/api/sala-aula/signals?salaSlug=' + encodeURIComponent(ROOM_SLUG) + '&sessionId=' + sid, { method:'GET' });
+                    if (!r.ok) return;
+                    const data = await r.json().catch(()=>null);
+                    const sigs = (data && data.signals) || [];
+                    for (const sig of sigs) await handleSignal(sig);
+                } catch(e) { /* silencioso */ }
+            }
+            window.startPTT = startPTT;
+            window.stopPTT = stopPTT;
+            window.pollSignals = pollSignals;
+
+            async function stopLiveScreenShare(broadcast=true) {
+                if (liveShareInterval) { clearInterval(liveShareInterval); liveShareInterval = null; }
+                liveShareBusy = false;
+                isLiveSharingLocal = false;
+                isScreenSharing = false;
+                lastRoomSlideUrl = '';
+                if (videoEl.srcObject) {
+                    try { videoEl.srcObject.getTracks().forEach(tr => tr.stop()); } catch(_) {}
+                    videoEl.srcObject = null;
+                }
+                videoEl.pause();
+                videoEl.removeAttribute('src');
+                videoEl.load();
+                updateBoardTexture();
+                if (broadcast && isAdmin()) {
+                    try { await postRoomState({ boardMode: boardMode || 'white', slideUrl: '', slideNome: '', screenShareAtivo: false }); } catch(_) {}
+                }
+            }
+
+            async function pushLiveFrame() {
+                if (liveShareBusy || !isScreenSharing || !videoEl.srcObject) return;
+                const vw = videoEl.videoWidth || 0;
+                const vh = videoEl.videoHeight || 0;
+                if (vw < 2 || vh < 2) return;
+                liveShareBusy = true;
+                try {
+                    // equilíbrio entre qualidade e latência (ao vivo)
+                    const maxW = 960;
+                    const scale = Math.min(1, maxW / vw);
+                    liveShareCanvas.width = Math.max(2, Math.round(vw * scale));
+                    liveShareCanvas.height = Math.max(2, Math.round(vh * scale));
+                    liveShareCtx.imageSmoothingEnabled = true;
+                    liveShareCtx.imageSmoothingQuality = 'medium';
+                    liveShareCtx.drawImage(videoEl, 0, 0, liveShareCanvas.width, liveShareCanvas.height);
+                    const blob = await new Promise(resolve => liveShareCanvas.toBlob(resolve, 'image/jpeg', 0.58));
+                    if (!blob) return;
+                    const fd = new FormData();
+                    const seq = (++liveShareSeq);
+                    fd.append('file', blob, `live-${seq}.jpg`);
+                    fd.append('folder', 'saladeaula-live');
+                    const up = await apiFetch('/api/upload', { method: 'POST', body: fd, isFormData: true });
+                    if (up.ok) {
+                        const data = await up.json().catch(() => null);
+                        const publicUrl = data && (data.url || data.secure_url || data.location || (data.data && data.data.url));
+                        if (publicUrl) {
+                            lastRoomSlideUrl = publicUrl;
+                            // publica estado sem bloquear o próximo frame por muito tempo
+                            postRoomState({ boardMode: boardMode || 'white', slideUrl: publicUrl, slideNome: 'screen-live.jpg', screenShareAtivo: true }).catch(()=>{});
+                        }
+                    }
+                } catch (err) {
+                    console.warn('Live frame error:', err);
+                } finally {
+                    liveShareBusy = false;
+                }
+            }
+
+            document.getElementById('btn-share-screen').addEventListener('click', async () => {
+                if(!isAdmin()){ showToast('Apenas o admin pode compartilhar tela.'); return; }
+                try {
+                    if (!window.isSecureContext) {
+                        showToast('Compartilhamento de tela requer HTTPS. Abra a sala em HTTPS.');
+                        return;
+                    }
+                    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+                        showToast('Compartilhamento de tela indisponível neste navegador.');
+                        return;
+                    }
+                    // se já está compartilhando, para
+                    if (isLiveSharingLocal || liveShareInterval) {
+                        await stopLiveScreenShare(true);
+                        showToast('Compartilhamento de tela encerrado.');
+                        return;
+                    }
+                    const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+                    videoEl.srcObject = stream;
+                    await videoEl.play();
+                    uploadedSlideImg = null;
+                    lastRoomSlideUrl = '';
+                    isScreenSharing = true;
+                    isLiveSharingLocal = true;
+                    updateBoardTexture();
+                    showToast('Transmitindo sua tela ao vivo para a sala...');
+                    // envia frames periodicamente para os outros (usa pipeline de slide/sync já existente)
+                    await pushLiveFrame();
+                    liveShareInterval = setInterval(pushLiveFrame, 350);
+                    stream.getVideoTracks()[0].addEventListener('ended', async () => {
+                        await stopLiveScreenShare(true);
+                        showToast('Compartilhamento de tela encerrado.');
+                    });
+                } catch (err) {
+                    console.warn('Screen share error:', err);
+                    showToast('Compartilhamento cancelado ou não permitido.');
+                }
+            });
+
+            // Upload de Imagem/Slide/Vídeo local para a Lousa 3D
+            document.getElementById('slide-upload-input').addEventListener('change', async (e) => {
+                if(!isAdmin()){ showToast('Apenas o admin pode enviar conteúdo.'); e.target.value=''; return; }
+                const file = e.target.files[0];
+                if (!file) { e.target.value = ''; return; }
+                const localUrl = URL.createObjectURL(file);
+                const isVideo = (file.type || '').startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name || '');
+                if (isVideo) {
+                    // Vídeo local: toca nesta máquina; para outros usuários enviamos a URL pública (sync abaixo).
+                    const v = document.getElementById('screen-share-video');
+                    if (v) {
+                        v.muted = true;
+                        v.loop = true;
+                        v.controls = false;
+                        v.srcObject = null;
+                        v.src = localUrl;
+                        v.play().catch(() => {});
+                    }
+                    uploadedSlideImg = null;
+                    isScreenSharing = true;
+                    updateBoardTexture();
+                    showToast('Vídeo projetado na lousa (local). Enviando para sincronizar...');
+                } else {
+                    const img = new Image();
+                    img.onload = () => {
+                        uploadedSlideImg = img;
+                        isScreenSharing = false;
+                        const v = document.getElementById('screen-share-video'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); v.srcObject = null; }
+                        updateBoardTexture();
+                        showToast('Slide projetado na lousa 3D!');
+                    };
+                    img.src = localUrl;
+                }
+                // upload para URL pública e sincroniza para os outros usuários
+                try {
+                    const fd = new FormData();
+                    fd.append('file', file);
+                    fd.append('folder', 'saladeaula-slides');
+                    const up = await apiFetch('/api/upload', { method: 'POST', body: fd, isFormData: true });
+                    if (up.ok) {
+                        const data = await up.json().catch(() => null);
+                        const publicUrl = data && (data.url || data.secure_url || data.location || (data.data && data.data.url));
+                        if (publicUrl) {
+                            const prev = lastRoomSlideUrl;
+                            lastRoomSlideUrl = publicUrl;
+                            try {
+                                await postRoomState({ boardMode: boardMode || 'white', slideUrl: publicUrl, slideNome: file.name || 'slide' });
+                                console.log('Slide sincronizado:', publicUrl);
+                                showToast('Slide sincronizado para todos!');
+                            } catch (syncErr) {
+                                console.warn('Falha ao salvar estado do slide:', syncErr);
+                                lastRoomSlideUrl = prev;
+                                showToast('Slide apareceu localmente, mas não sincronizou (estado da sala).');
+                            }
+                        } else {
+                            console.warn('Upload sem URL pública retornada', data);
+                            showToast('Slide local ok, mas sem URL pública para sincronizar.');
+                        }
+                    } else {
+                        const errTxt = await up.text().catch(() => '');
+                        console.warn('Upload do slide falhou:', up.status, errTxt);
+                        showToast('Falha no upload do slide (' + up.status + '). Slide ficou só local.');
+                    }
+                } catch (err) {
+                    console.warn('Erro ao enviar slide:', err);
+                    showToast('Erro no upload do slide. Verifique conexão/login.');
+                } finally {
+                    e.target.value = '';
+                }
+            });
+
+            // Alternar modo desenho (Quadro Branco 3D)
+            const drawBtn = document.getElementById('btn-toggle-draw');
+            const drawToolbar = document.getElementById('draw-toolbar');
+            drawBtn.addEventListener('click', () => {
+                drawEnabled = !drawEnabled;
+                drawToolbar.classList.toggle('hidden', !drawEnabled);
+                drawBtn.textContent = drawEnabled ? 'Desenhar: ON' : 'Desenhar: OFF';
+                if (drawEnabled) {
+                    if (document.pointerLockElement) document.exitPointerLock();
+                    showToast('Modo Desenho ativado â€” rabisque direto na lousa 3D!');
+                }
+            });
+
+            // Alternar guia visual de Webcam
+            const guide = document.getElementById('webcam-guide');
+            document.getElementById('btn-toggle-guide').addEventListener('click', () => {
+                guide.classList.toggle('hidden');
+            });
+
+            // Temas de iluminaÃ§Ã£o 3D
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    setLibraryTheme(btn.dataset.theme);
+                    document.querySelectorAll('.theme-btn').forEach(b => {
+                        b.classList.remove('bg-amber-500/25', 'border-amber-400/60', 'text-amber-100');
+                        b.classList.add('bg-white/5', 'border-white/10', 'text-slate-200');
+                    });
+                    btn.classList.remove('bg-white/5', 'border-white/10', 'text-slate-200');
+                    btn.classList.add('bg-amber-500/25', 'border-amber-400/60', 'text-amber-100');
+                });
+            });
+
+            // Resetar posiÃ§Ã£o do jogador
+            document.getElementById('btn-reset-camera').addEventListener('click', resetPlayerPosition);
+        }
+
+        // ==========================================================
+        // 6. REDIMENSIONAMENTO E INICIALIZAÃ‡ÃƒO NO WINDOW.ONLOAD
+        // ==========================================================
+        window.addEventListener('resize', () => {
+            if (camera && renderer) {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            }
+        });
+
+        window.onload = function () {
+            try {
+                initThreeScene();
+                setupCameraAndDrawControls();
+                setupStudioControls();
+                buildDeskOptions();
+                ensureAuth();
+                animate();
+            } catch (err) {
+                console.error('Erro ao inicializar salinha 3D:', err);
+                showToast('Erro ao carregar a salinha 3D.');
+            }
+        };
+    </script>
+
+    <!-- LOGIN LIBRYON -->
+    <div id="login-modal" class="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm">
+      <div class="bg-white rounded-2xl shadow-2xl w-[92vw] max-w-md p-6 border border-slate-200">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center"><i class="fas fa-chalkboard-user"></i></div>
+          <div>
+            <h2 class="text-lg font-bold text-slate-800">Entrar na Sala de Aula</h2>
+            <p class="text-xs text-slate-500">Use sua conta Libryon (mesmo login do sistema)</p>
+          </div>
+        </div>
+        <label class="text-xs font-semibold text-slate-600">E-mail</label>
+        <input id="login-email" type="email" autocomplete="username" class="mt-1 mb-3 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" placeholder="voce@exemplo.com">
+        <label class="text-xs font-semibold text-slate-600">Senha</label>
+        <input id="login-password" type="password" autocomplete="current-password" class="mt-1 mb-2 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" placeholder="Sua senha">
+        <div id="login-error" class="hidden mb-3 text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2"></div>
+        <button id="login-submit-btn" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-semibold py-2.5 rounded-lg transition">Entrar na sala</button>
+        <p class="mt-3 text-[11px] text-slate-500 leading-relaxed">Admin: controla lousa/compartilhamento. Alunos: podem andar, sentar e usar <b>Q</b> para minimizar/expandir o monitor.</p>
+      </div>
+    </div>
+    <div id="hud-user" class="hidden fixed top-4 right-4 z-[90] pointer-events-none">
+      <div class="bg-white/90 backdrop-blur rounded-xl shadow border border-slate-200 px-3 py-2 text-xs text-slate-700">
+        <div><span class="font-semibold">Usuario:</span> <span id="ui-user-label"></span></div>
+        <div id="presence-badge" class="mt-1 text-slate-500"><i class="fas fa-users mr-1"></i><span id="presence-count">0 online</span></div>
+      </div>
+    </div>
+</body>
+</html>
+
+
