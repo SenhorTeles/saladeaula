@@ -1209,6 +1209,30 @@
             }
         }
 
+        async function logRoomEvent(tipo, payload = {}) {
+            if (!authReady) return;
+            try {
+                await apiFetch('/api/sala-aula/event', {
+                    method: 'POST',
+                    body: { salaSlug: ROOM_SLUG, sessionId: currentSessionId, tipo, payload: JSON.stringify(payload) }
+                });
+            } catch (e) {
+                console.warn('Evento não enviado:', tipo, e);
+            }
+        }
+
+        async function postRoomState(statePatch = {}) {
+            if (!authReady || !isAdmin()) return;
+            try {
+                await apiFetch('/api/sala-aula/state', {
+                    method: 'POST',
+                    body: { salaSlug: ROOM_SLUG, ...statePatch }
+                });
+            } catch (e) {
+                console.warn('Estado da sala não enviado:', e);
+            }
+        }
+
         let syncInterval = null;
         function startRealtimeSync() {
             if (syncInterval) clearInterval(syncInterval);
@@ -1656,8 +1680,8 @@
                 }
             }
 
-            updateRemoteAvatars(dt);
-            if (authReady && (player.keys.forward||player.keys.backward||player.keys.left||player.keys.right)) sendPresence(false);
+            if (typeof updateRemoteAvatars === 'function') updateRemoteAvatars(dt);
+            if (authReady && (player.keys.forward||player.keys.backward||player.keys.left||player.keys.right) && typeof sendPresence === 'function') sendPresence(false);
             renderer.render(scene, camera);
         }
 
