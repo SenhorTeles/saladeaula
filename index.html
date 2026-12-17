@@ -2361,6 +2361,16 @@
             const liveShareCanvas = document.createElement('canvas');
             const liveShareCtx = liveShareCanvas.getContext('2d');
 
+            // desbloqueio de ?udio (autoplay policy)
+            let audioUnlocked = false;
+            function unlockAudioOnce(){
+                if (audioUnlocked) return;
+                audioUnlocked = true;
+                try { const Ctx = window.AudioContext || window.webkitAudioContext; if(Ctx){ const ctx=new Ctx(); const o=ctx.createOscillator(); const g=ctx.createGain(); g.gain.value=0.0001; o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+0.02); } } catch(e){}
+            }
+            window.addEventListener('pointerdown', unlockAudioOnce, {once:true});
+            window.addEventListener('keydown', unlockAudioOnce, {once:true});
+
             // --- Push-to-talk (segurar ESPA?O para falar) ---
             let pttActive = false;
             let pttStarting = false;
@@ -2454,7 +2464,7 @@
                             if (!el) { el = document.createElement('audio'); el.autoplay = true; el.playsInline = true; el.dataset.from = from; document.body.appendChild(el); remoteAudioEls.set(from, el); }
                             el.srcObject = ev.streams[0];
                             el.volume = 1.0;
-                            const p = el.play(); if (p && p.catch) p.catch(()=>{});
+                            el.muted=false; const p = el.play(); if (p && p.catch) p.catch(()=>{ const retry=()=>{ el.play().catch(()=>{}); window.removeEventListener('pointerdown',retry); window.removeEventListener('keydown',retry); }; window.addEventListener('pointerdown',retry,{once:true}); window.addEventListener('keydown',retry,{once:true}); });
                         };
                         pc.onicecandidate = (ev) => { if (ev.candidate) postSignal(from, 'ice', ev.candidate); };
                         pc.onconnectionstatechange = () => {
