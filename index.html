@@ -1199,7 +1199,7 @@
                 const r = await apiFetch('/api/sala-aula/presence', { method: 'POST', body });
                 if (r.ok) {
                     const data = await r.json().catch(() => null);
-                    if (data && data.sessionId && !currentSessionId) {
+                    if (data && data.sessionId) {
                         currentSessionId = data.sessionId;
                         localStorage.setItem('sala_session_id', currentSessionId);
                     }
@@ -1214,7 +1214,7 @@
             try {
                 await apiFetch('/api/sala-aula/event', {
                     method: 'POST',
-                    body: { salaSlug: ROOM_SLUG, sessionId: currentSessionId, tipo, payload: JSON.stringify(payload) }
+                    body: { salaSlug: ROOM_SLUG, sessionId: currentSessionId, tipoEvento: tipo, payload }
                 });
             } catch (e) {
                 console.warn('Evento não enviado:', tipo, e);
@@ -1258,21 +1258,28 @@
 
         function updateRemoteAvatarsState(users) {
             const activeIds = new Set();
+            const myEmail = (currentUser && (currentUser.email || currentUser.Email) || '').toLowerCase();
             users.forEach(u => {
-                if (currentSessionId && u.sessionId === currentSessionId) return;
-                activeIds.add(u.sessionId);
+                const uid = u.sessionId || u.email || Math.random().toString(36).slice(2);
+                const uEmail = String(u.email || '').toLowerCase();
+                if (currentSessionId && uid === currentSessionId) return;
+                if (myEmail && uEmail && myEmail === uEmail) return; // nunca renderizar a si mesmo
+                activeIds.add(uid);
 
-                let entry = remoteAvatars.get(u.sessionId);
+                const baseY = u.sentado ? 0 : 0; // robô fica no chão; sentado já é representado pela pose/posição
+                let entry = remoteAvatars.get(uid);
                 if (!entry) {
                     const robotGroup = buildSimpleRobot(u.avatarCor || '#22d3ee');
                     const nameSprite = makeNameSprite(u.nome || u.email || 'Aluno');
                     robotGroup.add(nameSprite);
-    scene.add(robotGroup);
-                    entry = { group: robotGroup, targetPos: new THREE.Vector3(u.posX, u.posY, u.posZ), targetYaw: u.yaw };
-                    remoteAvatars.set(u.sessionId, entry);
+                    robotGroup.position.set(u.posX || 0, baseY, u.posZ || 0);
+                    robotGroup.rotation.y = u.yaw || 0;
+                    scene.add(robotGroup);
+                    entry = { group: robotGroup, targetPos: new THREE.Vector3(u.posX || 0, baseY, u.posZ || 0), targetYaw: u.yaw || 0 };
+                    remoteAvatars.set(uid, entry);
                 } else {
-                    entry.targetPos.set(u.posX, u.posY, u.posZ);
-                    entry.targetYaw = u.yaw;
+                    entry.targetPos.set(u.posX || 0, baseY, u.posZ || 0);
+                    entry.targetYaw = u.yaw || 0;
                 }
             });
 
