@@ -2365,12 +2365,13 @@
                 if (vw < 2 || vh < 2) return;
                 liveShareBusy = true;
                 try {
-                    const maxW = 960;
+                    // menor resolução/qualidade para reduzir latência (ao vivo)
+                    const maxW = 800;
                     const scale = Math.min(1, maxW / vw);
                     liveShareCanvas.width = Math.max(2, Math.round(vw * scale));
                     liveShareCanvas.height = Math.max(2, Math.round(vh * scale));
                     liveShareCtx.drawImage(videoEl, 0, 0, liveShareCanvas.width, liveShareCanvas.height);
-                    const blob = await new Promise(resolve => liveShareCanvas.toBlob(resolve, 'image/jpeg', 0.62));
+                    const blob = await new Promise(resolve => liveShareCanvas.toBlob(resolve, 'image/jpeg', 0.45));
                     if (!blob) return;
                     const fd = new FormData();
                     const seq = (++liveShareSeq);
@@ -2382,7 +2383,8 @@
                         const publicUrl = data && (data.url || data.secure_url || data.location || (data.data && data.data.url));
                         if (publicUrl) {
                             lastRoomSlideUrl = publicUrl;
-                            await postRoomState({ boardMode: boardMode || 'white', slideUrl: publicUrl, slideNome: 'screen-live.jpg', screenShareAtivo: true });
+                            // publica estado sem bloquear o próximo frame por muito tempo
+                            postRoomState({ boardMode: boardMode || 'white', slideUrl: publicUrl, slideNome: 'screen-live.jpg', screenShareAtivo: true }).catch(()=>{});
                         }
                     }
                 } catch (err) {
@@ -2420,7 +2422,7 @@
                     showToast('Transmitindo sua tela ao vivo para a sala...');
                     // envia frames periodicamente para os outros (usa pipeline de slide/sync já existente)
                     await pushLiveFrame();
-                    liveShareInterval = setInterval(pushLiveFrame, 1500);
+                    liveShareInterval = setInterval(pushLiveFrame, 700);
                     stream.getVideoTracks()[0].addEventListener('ended', async () => {
                         await stopLiveScreenShare(true);
                         showToast('Compartilhamento de tela encerrado.');
