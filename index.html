@@ -1169,16 +1169,14 @@
 
             // Se houver foto real do perfil (banco/ufc.img), carrega como textura circular
             if (avatarImg && /^https?:\/\//i.test(String(avatarImg))) {
-                const img = new Image();
-                img.crossOrigin = 'anonymous';
-                img.onload = () => {
+                const url = String(avatarImg);
+                const applyFromImage = (img) => {
                     try {
                         const cImg = document.createElement('canvas'); cImg.width = 128; cImg.height = 128;
                         const cx = cImg.getContext('2d');
                         cx.clearRect(0,0,128,128);
                         cx.save();
                         cx.beginPath(); cx.arc(64,64,52,0,Math.PI*2); cx.closePath(); cx.clip();
-                        // cover
                         const ratio = Math.max(104 / img.width, 104 / img.height);
                         const dw = img.width * ratio, dh = img.height * ratio;
                         cx.drawImage(img, 64 - dw/2, 64 - dh/2, dw, dh);
@@ -1189,9 +1187,30 @@
                         if (photo.material.map && photo.material.map !== tex) photo.material.map.dispose();
                         photo.material.map = tImg;
                         photo.material.needsUpdate = true;
-                    } catch (e) { /* fallback mantém inicial */ }
+                    } catch (e) {
+                        // fallback: textura direta (sem recorte) se canvas tainted por CORS
+                        try { const t = new THREE.Texture(img); t.needsUpdate = true; if (photo.material.map && photo.material.map !== tex) photo.material.map.dispose(); photo.material.map = t; photo.material.needsUpdate = true; } catch(_) {}
+                    }
                 };
-                img.src = String(avatarImg);
+                // tenta fetch->blob (melhor p/ CORS), depois Image crossOrigin, depois sem crossOrigin
+                fetch(url, { mode: 'cors', credentials: 'omit' }).then(r => { if (!r.ok) throw new Error('http'); return r.blob(); }).then(blob => {
+                    const obj = URL.createObjectURL(blob);
+                    const img = new Image();
+                    img.onload = () => { applyFromImage(img); URL.revokeObjectURL(obj); };
+                    img.onerror = () => { URL.revokeObjectURL(obj); throw new Error('img'); };
+                    img.src = obj;
+                }).catch(() => {
+                    const img = new Image();
+                    img.crossOrigin = 'anonymous';
+                    img.onload = () => applyFromImage(img);
+                    img.onerror = () => {
+                        const img2 = new Image();
+                        img2.onload = () => applyFromImage(img2);
+                        img2.onerror = () => console.warn('Avatar img falhou:', url);
+                        img2.src = url;
+                    };
+                    img.src = url;
+                });
             }
 
             // Nome menor para caber junto da foto
