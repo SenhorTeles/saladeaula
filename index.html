@@ -1256,31 +1256,66 @@
             }, 1500);
         }
 
+        function normalizeAngle(a) {
+            while (a > Math.PI) a -= Math.PI * 2;
+            while (a < -Math.PI) a += Math.PI * 2;
+            return a;
+        }
+
         function updateRemoteAvatarsState(users) {
             const activeIds = new Set();
-            const myEmail = (currentUser && (currentUser.email || currentUser.Email) || '').toLowerCase();
+            const now = performance.now();
             users.forEach(u => {
                 const uid = String(u.sessionId || u.email || Math.random().toString(36).slice(2));
-                const uEmail = String(u.email || '').toLowerCase();
                 // Filtrar apenas a si mesmo (mesma sessão). Não filtrar por e-mail para permitir
                 // dois dispositivos/abas da mesma conta (útil para testes).
                 if (currentSessionId && uid === String(currentSessionId)) return;
                 activeIds.add(uid);
 
-                const baseY = u.sentado ? 0 : 0; // robô fica no chão; sentado já é representado pela pose/posição
+                const baseY = 0;
+                const nx = Number(u.posX) || 0;
+                const nz = Number(u.posZ) || 0;
+                const nyaw = Number(u.yaw) || 0;
                 let entry = remoteAvatars.get(uid);
                 if (!entry) {
                     const robotGroup = buildSimpleRobot(u.avatarCor || '#22d3ee');
                     const nameSprite = makeNameSprite(u.nome || u.email || 'Aluno');
                     robotGroup.add(nameSprite);
-                    robotGroup.position.set(u.posX || 0, baseY, u.posZ || 0);
-                    robotGroup.rotation.y = u.yaw || 0;
+                    robotGroup.position.set(nx, baseY, nz);
+                    // Modelo do robô olha para +Z; yaw do jogador 0 olha para -Z.
+                    // Offset de +PI alinha a orientação visual com a direção real do jogador.
+                    robotGroup.rotation.y = nyaw + Math.PI;
                     scene.add(robotGroup);
-                    entry = { group: robotGroup, targetPos: new THREE.Vector3(u.posX || 0, baseY, u.posZ || 0), targetYaw: u.yaw || 0 };
+                    entry = {
+                        group: robotGroup,
+                        prevPos: new THREE.Vector3(nx, baseY, nz),
+                        targetPos: new THREE.Vector3(nx, baseY, nz),
+                        prevYaw: nyaw,
+                        targetYaw: nyaw,
+                        lastUpdate: now,
+                        interval: 1000
+                    };
                     remoteAvatars.set(uid, entry);
                 } else {
-                    entry.targetPos.set(u.posX || 0, baseY, u.posZ || 0);
-                    entry.targetYaw = u.yaw || 0;
+                    const newTarget = new THREE.Vector3(nx, baseY, nz);
+                    const posChanged = newTarget.distanceToSquared(entry.targetPos) > 0.000001;
+                    const yawChanged = Math.abs(normalizeAngle(nyaw - entry.targetYaw)) > 0.0005;
+                    if (posChanged || yawChanged) {
+                        // Parte da posição/rotação visual atual para evitar salto/teleporte.
+                        const tPrev = Math.min(1, (now - entry.lastUpdate) / Math.max(100, entry.interval || 1000));
+                        const currentPos = new THREE.Vector3().lerpVectors(entry.prevPos, entry.targetPos, tPrev);
+                        const currentYaw = entry.prevYaw + normalizeAngle(entry.targetYaw - entry.prevYaw) * tPrev;
+
+                        const elapsed = Math.max(120, now - entry.lastUpdate);
+                        // Intervalo de transição levemente maior que o intervalo real de atualização
+                        // para esconder jitter e manter movimento contínuo entre snapshots.
+                        entry.interval = Math.min(2200, Math.max(500, elapsed * 1.1));
+                        entry.lastUpdate = now;
+                        entry.prevPos.copy(currentPos);
+                        entry.targetPos.copy(newTarget);
+                        entry.prevYaw = currentYaw;
+                        entry.targetYaw = nyaw;
+                    }
                 }
             });
 
@@ -1300,19 +1335,29 @@
         }
 
         function updateRemoteAvatars(dt) {
+            const now = performance.now();
             remoteAvatars.forEach(entry => {
-                entry.group.position.lerp(entry.targetPos, Math.min(1, dt * 10));
-                let diff = entry.targetYaw - entry.group.rotation.y;
-                while (diff < -Math.PI) diff += Math.PI * 2;
-                while (diff > Math.PI) diff -= Math.PI * 2;
-                entry.group.rotation.y += diff * Math.min(1, dt * 10);
+                const interval = Math.max(100, entry.interval || 1000);
+                const t = Math.min(1, (now - entry.lastUpdate) / interval);
+                // Ease-out suave: desacelera ao chegar no destino, sem overshoot/oscillação.
+                const k = 1 - Math.pow(1 - t, 3);
 
-                const t = clock.getElapsedTime();
+                entry.group.position.lerpVectors(entry.prevPos, entry.targetPos, k);
+
+                const yaw = entry.prevYaw + normalizeAngle(entry.targetYaw - entry.prevYaw) * k;
+                entry.group.rotation.y = yaw + Math.PI; // corrige orientação do modelo (+Z) para yaw do jogador (-Z)
+
+                // Feedback visual sutil: leve balanço quando há deslocamento real.
+                const moving = entry.prevPos.distanceToSquared(entry.targetPos) > 0.0004 && t < 0.995;
+                const bob = moving ? Math.sin(now * 0.01) * 0.015 : 0;
+                entry.group.position.y = (entry.baseY || 0) + bob;
+
+                const time = clock.getElapsedTime();
                 const flameOuter = entry.group.getObjectByName('flameOuter');
                 const flameInner = entry.group.getObjectByName('flameInner');
                 if (flameOuter && flameInner) {
-                    const scale = 0.8 + Math.sin(t * 15 + entry.group.position.x) * 0.2;
-                    flameOuter.scale.set(scale, scale * (1 + Math.sin(t*20)*0.2), scale);
+                    const scale = 0.8 + Math.sin(time * 15 + entry.group.position.x) * 0.2;
+                    flameOuter.scale.set(scale, scale * (1 + Math.sin(time * 20) * 0.2), scale);
                     flameInner.scale.set(scale, scale * 1.2, scale);
                 }
             });
