@@ -1131,11 +1131,11 @@
                 if(!r.ok || !data || data.success===false){ setLoginError((data&&(data.error||data.message)) || 'Falha no login. Verifique e-mail e senha.'); return; }
                 const me=await refreshMe();
                 if(!me){ setLoginError('Login feito, mas a sessao nao foi confirmada neste dominio. Publique esta pagina no mesmo dominio do Libryon (ou habilite CORS/cookie cross-site) para sincronizacao completa.'); return; }
-                authReady=true; const m=document.getElementById('login-modal'); if(m) m.classList.add('hidden'); applyRoleUI(); showToast('Bem-vindo, ' + (me.nomeCompleto||me.nome||me.email) + '!'); startRealtimeSync();
+                authReady=true; const m=document.getElementById('login-modal'); if(m) m.classList.add('hidden'); applyRoleUI(); showToast('Bem-vindo, ' + (me.nomeCompleto||me.nome||me.email) + '!'); if (typeof startRealtimeSync === 'function') startRealtimeSync();
             } catch(e){ console.error(e); setLoginError('Erro de conexao com a API do Libryon.'); }
             finally{ if(btn){ btn.disabled=false; btn.textContent='Entrar na sala'; } }
         }
-        async function ensureAuth(){ const me=await refreshMe(); if(me){ authReady=true; const m=document.getElementById('login-modal'); if(m) m.classList.add('hidden'); applyRoleUI(); startRealtimeSync(); return; } const modal=document.getElementById('login-modal'); if(modal) modal.classList.remove('hidden'); applyRoleUI(); }
+        async function ensureAuth(){ const me=await refreshMe(); if(me){ authReady=true; const m=document.getElementById('login-modal'); if(m) m.classList.add('hidden'); applyRoleUI(); if (typeof startRealtimeSync === 'function') startRealtimeSync(); return; } const modal=document.getElementById('login-modal'); if(modal) modal.classList.remove('hidden'); applyRoleUI(); }
         function colorFromString(str){ let h=0; const ss=String(str||''); for(let i=0;i<ss.length;i++) h=(h*31 + ss.charCodeAt(i))>>>0; return REMOTE_COLORS[h % REMOTE_COLORS.length]; }
         function makeNameSprite(name){ const c=document.createElement('canvas'); c.width=256; c.height=64; const x=c.getContext('2d'); x.clearRect(0,0,256,64); x.fillStyle='rgba(0,0,0,0.45)'; roundRect(x,8,10,240,44,10); x.fill(); x.font='bold 28px Inter, Arial'; x.fillStyle='#fff'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(String(name||'Aluno').slice(0,20),128,33); const t=new THREE.CanvasTexture(c); const m=new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}); const sp=new THREE.Sprite(m); sp.scale.set(1.8,0.45,1); sp.position.y=1.85; sp.name='nameLabel'; return sp; }
         function roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
@@ -1623,7 +1623,7 @@
             const dm=document.getElementById('desk-select-modal'); if(dm) dm.classList.add('hidden');
             const seatPrompt=document.getElementById('seat-prompt'); if(seatPrompt) seatPrompt.classList.add('hidden');
             const sh=document.getElementById('sitting-hud'); if(sh) sh.classList.remove('hidden');
-            showToast('Voce sentou na mesa escolhida!'); sendPresence(true); logRoomEvent('sit', { deskId: activeDeskId, x, z });
+            showToast('Voce sentou na mesa escolhida!'); if (typeof sendPresence === 'function') sendPresence(true); if (typeof logRoomEvent === 'function') logRoomEvent('sit', { deskId: activeDeskId, x, z });
         }
         function standUp() { if (!isSitting) return; isSitting=false; activeDeskPos=null; activeDeskId=''; player.pos.copy(standingPos); player.yaw=standingYaw; player.pitch=standingPitch; const sh=document.getElementById('sitting-hud'); if(sh) sh.classList.add('hidden'); showToast('Voce levantou da cadeira.'); sendPresence(true); }
 
