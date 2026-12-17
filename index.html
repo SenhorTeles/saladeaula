@@ -2383,6 +2383,13 @@
             const remoteAudioEls = new Map(); // email -> audio
             const pendingIce = new Map(); // email -> []
             let lastKnownUsers = [];
+            const ICE_SERVERS = [
+                { urls: 'stun:stun.l.google.com:19302' },
+                { urls: 'stun:stun1.l.google.com:19302' },
+                { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+                { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+                { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+            ];
 
             function getOtherUsers() {
                 const myEmail = (currentUser && (currentUser.email||'').toLowerCase()) || '';
@@ -2429,7 +2436,7 @@
                     for (const u of others) {
                         const email = (u.email||'').toLowerCase();
                         if (!email) continue;
-                        const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] });
+                        const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
                         pttPeers.set(email, pc);
                         stream.getAudioTracks().forEach(t => pc.addTrack(t, stream));
                         pc.onicecandidate = (ev) => { if (ev.candidate) postSignal(email, 'ice', ev.candidate); };
@@ -2473,7 +2480,7 @@
                         // receptor: cria pc e responde
                         let pc = pttPeers.get(from);
                         if (pc) { try{pc.close();}catch(e){} }
-                        pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] });
+                        pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
                         pttPeers.set(from, pc);
                         pc.ontrack = (ev) => {
                             let el = remoteAudioEls.get(from);
