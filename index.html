@@ -1175,7 +1175,117 @@
             root.scale.set(0.75, 0.78, 0.75);
             root.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=false; } });
             return root;
-        }// ==================== /AUTH / SYNC ====================
+        }
+
+        async function sendPresence(forced = false) {
+            if (!authReady) return;
+            const now = Date.now();
+            if (!forced && now - lastPresenceSentAt < 800) return;
+            lastPresenceSentAt = now;
+            try {
+                const body = {
+                    salaSlug: ROOM_SLUG,
+                    sessionId: currentSessionId,
+                    avatarCor: myAvatarColor,
+                    posX: player.pos.x,
+                    posY: player.pos.y,
+                    posZ: player.pos.z,
+                    yaw: player.yaw,
+                    pitch: player.pitch,
+                    sentado: isSitting,
+                    deskId: activeDeskId,
+                    acao: isSitting ? 'sit' : (player.isCrouching ? 'crouch' : 'walk')
+                };
+                const r = await apiFetch('/api/sala-aula/presence', { method: 'POST', body });
+                if (r.ok) {
+                    const data = await r.json().catch(() => null);
+                    if (data && data.sessionId && !currentSessionId) {
+                        currentSessionId = data.sessionId;
+                        localStorage.setItem('sala_session_id', currentSessionId);
+                    }
+                }
+            } catch (e) {
+                console.error('Erro ao enviar presença:', e);
+            }
+        }
+
+        let syncInterval = null;
+        function startRealtimeSync() {
+            if (syncInterval) clearInterval(syncInterval);
+            sendPresence(true);
+            syncInterval = setInterval(async () => {
+                if (!authReady) return;
+                sendPresence(false);
+                try {
+                    const r = await apiFetch('/api/sala-aula/state?salaSlug=' + encodeURIComponent(ROOM_SLUG), { method: 'GET' });
+                    if (r.ok) {
+                        const data = await r.json().catch(() => null);
+                        if (data && Array.isArray(data.users)) {
+                            updateRemoteAvatarsState(data.users);
+                            const countEl = document.getElementById('presence-count');
+                            if (countEl) countEl.textContent = data.users.length + ' online';
+                        }
+                    }
+                } catch (e) {
+                    // Ignorar falhas temporárias
+                }
+            }, 1500);
+        }
+
+        function updateRemoteAvatarsState(users) {
+            const activeIds = new Set();
+            users.forEach(u => {
+                if (currentSessionId && u.sessionId === currentSessionId) return;
+                activeIds.add(u.sessionId);
+
+                let entry = remoteAvatars.get(u.sessionId);
+                if (!entry) {
+                    const robotGroup = buildSimpleRobot(u.avatarCor || '#22d3ee');
+                    const nameSprite = makeNameSprite(u.nome || u.email || 'Aluno');
+                    robotGroup.add(nameSprite);
+    scene.add(robotGroup);
+                    entry = { group: robotGroup, targetPos: new THREE.Vector3(u.posX, u.posY, u.posZ), targetYaw: u.yaw };
+                    remoteAvatars.set(u.sessionId, entry);
+                } else {
+                    entry.targetPos.set(u.posX, u.posY, u.posZ);
+                    entry.targetYaw = u.yaw;
+                }
+            });
+
+            remoteAvatars.forEach((entry, sid) => {
+                if (!activeIds.has(sid)) {
+                    scene.remove(entry.group);
+                    entry.group.traverse(child => {
+                        if (child.geometry) child.geometry.dispose();
+                        if (child.material) {
+                            if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+                            else child.material.dispose();
+                        }
+                    });
+                    remoteAvatars.delete(sid);
+                }
+            });
+        }
+
+        function updateRemoteAvatars(dt) {
+            remoteAvatars.forEach(entry => {
+                entry.group.position.lerp(entry.targetPos, Math.min(1, dt * 10));
+                let diff = entry.targetYaw - entry.group.rotation.y;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                entry.group.rotation.y += diff * Math.min(1, dt * 10);
+
+                const t = clock.getElapsedTime();
+                const flameOuter = entry.group.getObjectByName('flameOuter');
+                const flameInner = entry.group.getObjectByName('flameInner');
+                if (flameOuter && flameInner) {
+                    const scale = 0.8 + Math.sin(t * 15 + entry.group.position.x) * 0.2;
+                    flameOuter.scale.set(scale, scale * (1 + Math.sin(t*20)*0.2), scale);
+                    flameInner.scale.set(scale, scale * 1.2, scale);
+                }
+            });
+        }
+        // ==================== /AUTH / SYNC ====================
         function initThreeScene() {
             const canvas = document.getElementById('bg-canvas');
             clock = new THREE.Clock();
