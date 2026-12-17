@@ -1427,10 +1427,11 @@
                     if (r.ok) {
                         const data = await r.json().catch(() => null);
                         if (data && Array.isArray(data.users)) {
-                            lastKnownUsers = data.users;
-                            updateRemoteAvatarsState(data.users);
+                            const seen = new Set();
+                            lastKnownUsers = data.users.filter(u => { const id = String(u.sessionId||u.email||''); if(!id || seen.has(id)) return false; seen.add(id); return true; });
+                            updateRemoteAvatarsState(lastKnownUsers);
                             const countEl = document.getElementById('presence-count');
-                            if (countEl) countEl.textContent = data.users.length + ' online';
+                            if (countEl) countEl.textContent = lastKnownUsers.length + ' online';
                         } else {
                             const countEl = document.getElementById('presence-count');
                             if (countEl) countEl.textContent = 'offline';
@@ -2383,8 +2384,15 @@
             let lastKnownUsers = [];
 
             function getOtherUsers() {
-                const my = (currentUser && (currentUser.email||'').toLowerCase()) || '';
-                return (lastKnownUsers||[]).filter(u => (u.email||'').toLowerCase() !== my);
+                const myEmail = (currentUser && (currentUser.email||'').toLowerCase()) || '';
+                const mySession = String(currentSessionId || localStorage.getItem('sala_session_id') || '');
+                return (lastKnownUsers||[]).filter(u => {
+                    const sid = String(u.sessionId || '');
+                    const em = (u.email||'').toLowerCase();
+                    if (mySession && sid && sid === mySession) return false; // eu mesmo (mesma sess?o)
+                    if (!mySession && myEmail && em === myEmail) return false; // fallback
+                    return true; // permite mesma conta em outro dispositivo/aba
+                });
             }
             function showPtt(on) {
                 const el = document.getElementById('ptt-indicator');
@@ -2415,7 +2423,7 @@
                     showPtt(true);
                     closePttPeers();
                     const others = getOtherUsers();
-                    if (!others.length) { showToast('Ningu?m online para ouvir agora (abra outra conta/logada na sala).'); }
+                    if (!others.length) { showToast('Ningu?m online para ouvir agora (outro usu?rio/sess?o precisa estar logado na sala).'); }
                     for (const u of others) {
                         const email = (u.email||'').toLowerCase();
                         if (!email) continue;
