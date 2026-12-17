@@ -1137,9 +1137,11 @@
         }
         async function ensureAuth(){ const me=await refreshMe(); if(me){ authReady=true; const m=document.getElementById('login-modal'); if(m) m.classList.add('hidden'); applyRoleUI(); if (typeof startRealtimeSync === 'function') startRealtimeSync(); return; } const modal=document.getElementById('login-modal'); if(modal) modal.classList.remove('hidden'); applyRoleUI(); }
         function colorFromString(str){ let h=0; const ss=String(str||''); for(let i=0;i<ss.length;i++) h=(h*31 + ss.charCodeAt(i))>>>0; return REMOTE_COLORS[h % REMOTE_COLORS.length]; }
-        function makeNameSprite(name, colorHex){
+        function makeNameSprite(name, colorHex, avatarImg){
             const group = new THREE.Group();
             group.name = 'nameTag';
+            group.userData.avatarImg = avatarImg || '';
+
             // Foto de perfil (placeholder circular com inicial) acima do nome
             const c=document.createElement('canvas'); c.width=128; c.height=128;
             const x=c.getContext('2d'); x.clearRect(0,0,128,128);
@@ -1150,11 +1152,39 @@
             const initial = String(name||'A').trim().charAt(0).toUpperCase() || 'A';
             x.fillText(initial, 64, 68);
             const tex = new THREE.CanvasTexture(c);
-            const photo = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, transparent:true, depthTest:false}));
+            const photoMat = new THREE.SpriteMaterial({map:tex, transparent:true, depthTest:false});
+            const photo = new THREE.Sprite(photoMat);
             photo.scale.set(0.34, 0.34, 1);
             photo.position.y = 2.02;
             photo.name = 'avatarPhoto';
             group.add(photo);
+
+            // Se houver foto real do perfil (banco/ufc.img), carrega como textura circular
+            if (avatarImg && /^https?:\/\//i.test(String(avatarImg))) {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => {
+                    try {
+                        const cImg = document.createElement('canvas'); cImg.width = 128; cImg.height = 128;
+                        const cx = cImg.getContext('2d');
+                        cx.clearRect(0,0,128,128);
+                        cx.save();
+                        cx.beginPath(); cx.arc(64,64,52,0,Math.PI*2); cx.closePath(); cx.clip();
+                        // cover
+                        const ratio = Math.max(104 / img.width, 104 / img.height);
+                        const dw = img.width * ratio, dh = img.height * ratio;
+                        cx.drawImage(img, 64 - dw/2, 64 - dh/2, dw, dh);
+                        cx.restore();
+                        cx.lineWidth = 6; cx.strokeStyle = 'rgba(255,255,255,0.95)';
+                        cx.beginPath(); cx.arc(64,64,52,0,Math.PI*2); cx.stroke();
+                        const tImg = new THREE.CanvasTexture(cImg);
+                        if (photo.material.map && photo.material.map !== tex) photo.material.map.dispose();
+                        photo.material.map = tImg;
+                        photo.material.needsUpdate = true;
+                    } catch (e) { /* fallback mantém inicial */ }
+                };
+                img.src = String(avatarImg);
+            }
 
             // Nome menor para caber junto da foto
             const c2=document.createElement('canvas'); c2.width=256; c2.height=64;
@@ -1318,7 +1348,7 @@
                 let entry = remoteAvatars.get(uid);
                 if (!entry) {
                     const robotGroup = buildSimpleRobot(u.avatarCor || '#22d3ee');
-                    const nameSprite = makeNameSprite(u.nome || u.email || 'Aluno', u.avatarCor || '#22d3ee');
+                    const nameSprite = makeNameSprite(u.nome || u.email || 'Aluno', u.avatarCor || '#22d3ee', u.avatarImg || '');
                     robotGroup.add(nameSprite);
                     robotGroup.position.set(nx, baseY, nz);
                     // Modelo do robô olha para +Z; yaw do jogador 0 olha para -Z.
@@ -1336,10 +1366,24 @@
                         prevPitch: npitch,
                         targetPitch: npitch,
                         lastUpdate: now,
-                        interval: 600
+                        interval: 600,
+                        avatarImg: u.avatarImg || '',
+                        vel: new THREE.Vector3(0,0,0),
+                        lastSeen: now
                     };
                     remoteAvatars.set(uid, entry);
                 } else {
+                    // Atualiza foto se mudou (ex.: usuário trocou no perfil)
+                    const nextImg = u.avatarImg || '';
+                    if ((entry.avatarImg || '') !== nextImg) {
+                        const oldTag = entry.group.getObjectByName('nameTag');
+                        if (oldTag) {
+                            entry.group.remove(oldTag);
+                            oldTag.traverse(ch => { if (ch.material && ch.material.map) ch.material.map.dispose(); if (ch.material) ch.material.dispose(); });
+                        }
+                        entry.group.add(makeNameSprite(u.nome || u.email || 'Aluno', u.avatarCor || '#22d3ee', nextImg));
+                        entry.avatarImg = nextImg;
+                    }
                     const newTarget = new THREE.Vector3(nx, baseY, nz);
                     const posChanged = newTarget.distanceToSquared(entry.targetPos) > 0.000001;
                     const yawChanged = Math.abs(normalizeAngle(nyaw - entry.targetYaw)) > 0.0005;
@@ -1354,7 +1398,7 @@
                         const elapsed = Math.max(80, now - entry.lastUpdate);
                         // Intervalo de transição levemente maior que o intervalo real de atualização
                         // para esconder jitter e manter movimento contínuo entre snapshots.
-                        entry.interval = Math.min(1200, Math.max(220, elapsed * 1.15));
+                        entry.interval = Math.min(1000, Math.max(200, elapsed * 1.05));
                         entry.lastUpdate = now;
                         entry.prevPos.copy(currentPos);
                         entry.targetPos.copy(newTarget);
@@ -1362,6 +1406,14 @@
                         entry.targetYaw = nyaw;
                         entry.prevPitch = currentPitch;
                         entry.targetPitch = npitch;
+                        // Velocidade para extrapolação suave (dead reckoning) entre snapshots
+                        const dtSec = Math.max(0.08, elapsed / 1000);
+                        entry.vel = newTarget.clone().sub(currentPos).divideScalar(dtSec);
+                        entry.lastSeen = now;
+                    } else {
+                        // Sem mudança: desacelera velocidade para parar naturalmente
+                        if (entry.vel) entry.vel.multiplyScalar(0.85);
+                        entry.lastSeen = now;
                     }
                 }
             });
@@ -1385,25 +1437,48 @@
             const now = performance.now();
             remoteAvatars.forEach(entry => {
                 const interval = Math.max(100, entry.interval || 1000);
-                const t = Math.min(1, (now - entry.lastUpdate) / interval);
-                // Ease-out suave: desacelera ao chegar no destino, sem overshoot/oscillação.
-                const k = 1 - Math.pow(1 - t, 3);
+                const elapsedMs = now - entry.lastUpdate;
+                const t = Math.min(1, elapsedMs / interval);
 
-                entry.group.position.lerpVectors(entry.prevPos, entry.targetPos, k);
+                // Base: interpolação entre snapshots (suave)
+                const basePos = new THREE.Vector3().lerpVectors(entry.prevPos, entry.targetPos, Math.min(1, t));
 
-                const yaw = entry.prevYaw + normalizeAngle(entry.targetYaw - entry.prevYaw) * k;
-                entry.group.rotation.y = yaw + Math.PI; // corrige orientação do modelo (+Z) para yaw do jogador (-Z)
+                // Dead-reckoning leve: após passar do snapshot, continua um pouco na direção/velocidade
+                // para evitar "anda -> para -> anda" (sensação de lag entre updates).
+                let renderPos = basePos.clone();
+                if (t >= 1 && entry.vel) {
+                    const extraSec = Math.min(0.22, (elapsedMs - interval) / 1000); // limita extrapolação
+                    if (extraSec > 0) {
+                        renderPos.addScaledVector(entry.vel, extraSec);
+                        // amortecimento suave da velocidade durante extrapolação
+                        const damp = Math.max(0, 1 - dt * 3.5);
+                        entry.vel.multiplyScalar(damp);
+                    }
+                } else if (t < 1 && entry.vel) {
+                    // enquanto interpola, suaviza a velocidade para convergir ao destino
+                    entry.vel.multiplyScalar(Math.max(0, 1 - dt * 1.5));
+                }
+
+                // Suaviza visualmente para evitar micro-solavancos ao chegar snapshot novo
+                const smooth = 1 - Math.exp(-dt * 12);
+                entry.group.position.lerp(renderPos, smooth);
+
+                const yaw = entry.prevYaw + normalizeAngle(entry.targetYaw - entry.prevYaw) * Math.min(1, t);
+                const targetYawWithOffset = yaw + Math.PI; // corrige orientação do modelo (+Z) para yaw do jogador (-Z)
+                let yawDiff = normalizeAngle(targetYawWithOffset - entry.group.rotation.y);
+                entry.group.rotation.y += yawDiff * smooth;
 
                 // Sincroniza movimento da cabeça (pitch: olhar cima/baixo)
                 const headPivot = entry.group.getObjectByName('headPivot');
                 if (headPivot) {
                     const prevPitch = entry.prevPitch || 0;
                     const targetPitch = entry.targetPitch || 0;
-                    headPivot.rotation.x = prevPitch + (targetPitch - prevPitch) * k;
+                    const desiredPitch = prevPitch + (targetPitch - prevPitch) * Math.min(1, t);
+                    headPivot.rotation.x += (desiredPitch - headPivot.rotation.x) * smooth;
                 }
 
                 // Feedback visual sutil: leve balanço quando há deslocamento real.
-                const moving = entry.prevPos.distanceToSquared(entry.targetPos) > 0.0004 && t < 0.995;
+                const moving = (entry.prevPos.distanceToSquared(entry.targetPos) > 0.0004 && t < 1.15) || (entry.vel && entry.vel.lengthSq() > 0.0005);
                 const bob = moving ? Math.sin(now * 0.01) * 0.015 : 0;
                 entry.group.position.y = (entry.baseY || 0) + bob;
 
