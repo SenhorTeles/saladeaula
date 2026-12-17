@@ -1108,7 +1108,15 @@
         const remoteAvatars = new Map(); let activeDeskId = '';
         const REMOTE_COLORS = ['#22d3ee','#f97316','#a78bfa','#34d399','#f43f5e','#facc15','#60a5fa','#fb7185','#4ade80','#e879f9'];
         function isAdmin() { return !!isAdminUser; }
-        function apiFetch(path, opts={}) { const o = Object.assign({ credentials: 'include', headers: { 'Content-Type': 'application/json' } }, opts); if (o.body && typeof o.body !== 'string') o.body = JSON.stringify(o.body); return fetch(API_BASE + path, o); }
+        function apiFetch(path, opts={}) {
+            const isFormData = !!opts.isFormData || (typeof FormData !== 'undefined' && opts.body instanceof FormData);
+            const headers = Object.assign({}, opts.headers || {});
+            if (!isFormData) { if (!headers['Content-Type']) headers['Content-Type'] = 'application/json'; }
+            else { delete headers['Content-Type']; }
+            const o = Object.assign({ credentials: 'include' }, opts, { headers });
+            if (!isFormData && o.body && typeof o.body !== 'string') o.body = JSON.stringify(o.body);
+            return fetch(API_BASE + path, o);
+        }
         function setLoginError(msg){ const el=document.getElementById('login-error'); if(!el) return; if(!msg){el.classList.add('hidden'); el.textContent=''; return;} el.textContent=msg; el.classList.remove('hidden'); }
         function applyRoleUI(){
             const admin=isAdmin();
@@ -1302,6 +1310,53 @@
         }
 
         let syncInterval = null;
+        let lastRoomSlideUrl = '';
+        let lastRoomBoardMode = '';
+        let lastRoomScreenShareBy = '';
+
+        function applyRoomState(rs) {
+            if (!rs) return;
+            // modo da lousa
+            if (rs.boardMode && rs.boardMode !== lastRoomBoardMode) {
+                lastRoomBoardMode = rs.boardMode;
+                if (boardMode !== rs.boardMode) {
+                    boardMode = rs.boardMode;
+                    document.querySelectorAll('.screen-mode-btn').forEach(b => {
+                        const on = b.dataset.screen === boardMode;
+                        b.classList.toggle('bg-white/15', on);
+                        b.classList.toggle('border-sky-400/60', on);
+                        b.classList.toggle('bg-white/5', !on);
+                        b.classList.toggle('border-white/10', !on);
+                    });
+                    updateBoardTexture();
+                }
+            }
+            // slide sincronizado (não sobrescrever quando admin está compartilhando tela)
+            const slideUrl = rs.slideUrl || '';
+            if (slideUrl && slideUrl !== lastRoomSlideUrl) {
+                // evita sobrescrever o preview local do próprio admin enquanto uploada
+                const isMyOwnJustUploaded = isAdmin() && lastRoomSlideUrl === slideUrl;
+                if (!isMyOwnJustUploaded) {
+                    lastRoomSlideUrl = slideUrl;
+                    if (!isScreenSharing) {
+                        const img = new Image();
+                        img.crossOrigin = 'anonymous';
+                        img.onload = () => {
+                            uploadedSlideImg = img;
+                            updateBoardTexture();
+                        };
+                        img.onerror = () => { console.warn('Falha ao carregar slide remoto:', slideUrl); };
+                        img.src = slideUrl;
+                    }
+                }
+            }
+            // limpa slide quando removido
+            if (!slideUrl && lastRoomSlideUrl && !isScreenSharing) {
+                // só limpa para não-admin; admin controla
+                if (!isAdmin()) { uploadedSlideImg = null; lastRoomSlideUrl = ''; updateBoardTexture(); }
+            }
+        }
+
         function startRealtimeSync() {
             if (syncInterval) clearInterval(syncInterval);
             sendPresence(true);
@@ -1316,6 +1371,9 @@
                             updateRemoteAvatarsState(data.users);
                             const countEl = document.getElementById('presence-count');
                             if (countEl) countEl.textContent = data.users.length + ' online';
+                        }
+                        if (data && data.roomState) {
+                            applyRoomState(data.roomState);
                         }
                     }
                 } catch (e) {
@@ -2247,10 +2305,11 @@
             });
 
             // Upload de Imagem / Slide local para a Lousa 3D
-            document.getElementById('slide-upload-input').addEventListener('change', (e) => {
+            document.getElementById('slide-upload-input').addEventListener('change', async (e) => {
                 if(!isAdmin()){ showToast('Apenas o admin pode enviar imagem.'); e.target.value=''; return; }
                 const file = e.target.files[0];
                 if (!file) return;
+                const localUrl = URL.createObjectURL(file);
                 const img = new Image();
                 img.onload = () => {
                     uploadedSlideImg = img;
@@ -2258,7 +2317,31 @@
                     updateBoardTexture();
                     showToast('Slide projetado na lousa 3D!');
                 };
-                img.src = URL.createObjectURL(file);
+                img.src = localUrl;
+                // upload para URL pública e sincroniza para os outros usuários
+                try {
+                    const fd = new FormData();
+                    fd.append('file', file);
+                    fd.append('folder', 'saladeaula-slides');
+                    const up = await apiFetch('/api/upload', { method: 'POST', body: fd, isFormData: true });
+                    if (up.ok) {
+                        const data = await up.json().catch(() => null);
+                        const publicUrl = data && (data.url || data.secure_url || data.location || (data.data && data.data.url));
+                        if (publicUrl) {
+                            lastRoomSlideUrl = publicUrl;
+                            await postRoomState({ boardMode: boardMode || 'white', slideUrl: publicUrl, slideNome: file.name || 'slide' });
+                            console.log('Slide sincronizado:', publicUrl);
+                        } else {
+                            console.warn('Upload sem URL pública retornada', data);
+                            showToast('Slide local ok, mas sem URL pública para sincronizar.');
+                        }
+                    } else {
+                        console.warn('Upload do slide falhou:', up.status);
+                        showToast('Slide local ok, mas falhou upload para sincronizar.');
+                    }
+                } catch (err) {
+                    console.warn('Erro ao enviar slide:', err);
+                }
             });
 
             // Alternar modo desenho (Quadro Branco 3D)
@@ -2350,3 +2433,4 @@
     </div>
 </body>
 </html>
+
