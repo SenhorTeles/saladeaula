@@ -2397,11 +2397,16 @@
                 return (lastKnownUsers||[]).filter(u => {
                     const sid = String(u.sessionId || '');
                     const em = (u.email||'').toLowerCase();
-                    if (mySession && sid) return sid !== mySession; // comparar por sess?o quando ambos conhecidos
-                    if (mySession && !sid) return em !== myEmail;
-                    // sem sessionId local: n?o filtrar por e-mail (pode ser mesma conta em outro dispositivo)
-                    // evita auto-conex?o apenas se sobrar 1 e for exatamente o mesmo registro sem sid
-                    return !( !sid && myEmail && em === myEmail && (lastKnownUsers||[]).filter(x => (x.email||'').toLowerCase()===myEmail).length === 1 );
+                    // Se sabemos nosso sessionId, filtra s? a pr?pria sess?o (permite mesma conta em outro dispositivo)
+                    if (mySession && sid) return sid !== mySession;
+                    // Sem sessionId local: n?o filtrar por e-mail (pode ser mesma conta em outro dispositivo)
+                    // S? evita auto-conex?o quando n?o h? sessionId em nenhum lado e ? o ?nico registro daquele e-mail
+                    if (!mySession && sid) return true;
+                    if (!mySession && !sid && myEmail && em === myEmail) {
+                        const sameEmailCount = (lastKnownUsers||[]).filter(x => (x.email||'').toLowerCase()===myEmail).length;
+                        return sameEmailCount > 1 ? true : false;
+                    }
+                    return true;
                 });
             }
             function showPtt(on) {
@@ -2437,6 +2442,24 @@
                 pttStarting = true;
                 showToast('Ativando microfone...');
                 try { if (!currentSessionId) { await sendPresence(true); } } catch(e) {}
+                // garante lista de usuarios atualizada antes de conectar
+                try {
+                    const rr = await apiFetch('/api/sala-aula/state?salaSlug=' + encodeURIComponent(ROOM_SLUG), { method:'GET' });
+                    if (rr.ok) {
+                        const dd = await rr.json().catch(()=>null);
+                        if (dd && Array.isArray(dd.users)) {
+                            const seen = new Set();
+                            lastKnownUsers = dd.users.filter(u => { const id = String(u.sessionId||u.email||''); if(!id || seen.has(id)) return false; seen.add(id); return true; });
+                            const countEl = document.getElementById('presence-count');
+                            if (countEl) countEl.textContent = lastKnownUsers.length + ' online';
+                            console.log('[PTT] state refresh users=', lastKnownUsers.map(u=>({email:u.email, sessionId:u.sessionId})));
+                        } else {
+                            console.warn('[PTT] state refresh sem users', dd);
+                        }
+                    } else {
+                        console.warn('[PTT] state refresh falhou', rr.status);
+                    }
+                } catch(e) { console.warn('[PTT] state refresh erro', e); }
                 try {
                     const stream = await ensureMic();
                     stream.getAudioTracks().forEach(t => { t.enabled = true; });
