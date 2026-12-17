@@ -2364,19 +2364,29 @@
                         const data = await up.json().catch(() => null);
                         const publicUrl = data && (data.url || data.secure_url || data.location || (data.data && data.data.url));
                         if (publicUrl) {
+                            const prev = lastRoomSlideUrl;
                             lastRoomSlideUrl = publicUrl;
-                            await postRoomState({ boardMode: boardMode || 'white', slideUrl: publicUrl, slideNome: file.name || 'slide' });
-                            console.log('Slide sincronizado:', publicUrl);
+                            try {
+                                await postRoomState({ boardMode: boardMode || 'white', slideUrl: publicUrl, slideNome: file.name || 'slide' });
+                                console.log('Slide sincronizado:', publicUrl);
+                                showToast('Slide sincronizado para todos!');
+                            } catch (syncErr) {
+                                console.warn('Falha ao salvar estado do slide:', syncErr);
+                                lastRoomSlideUrl = prev;
+                                showToast('Slide apareceu localmente, mas não sincronizou (estado da sala).');
+                            }
                         } else {
                             console.warn('Upload sem URL pública retornada', data);
                             showToast('Slide local ok, mas sem URL pública para sincronizar.');
                         }
                     } else {
-                        console.warn('Upload do slide falhou:', up.status);
-                        showToast('Slide local ok, mas falhou upload para sincronizar.');
+                        const errTxt = await up.text().catch(() => '');
+                        console.warn('Upload do slide falhou:', up.status, errTxt);
+                        showToast('Falha no upload do slide (' + up.status + '). Slide ficou só local.');
                     }
                 } catch (err) {
                     console.warn('Erro ao enviar slide:', err);
+                    showToast('Erro no upload do slide. Verifique conexão/login.');
                 } finally {
                     e.target.value = '';
                 }
