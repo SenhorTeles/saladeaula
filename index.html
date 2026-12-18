@@ -543,8 +543,15 @@
                           .then(r => r.ok ? r.json() : null)
                           .then(data => {
                               if (data && Array.isArray(data.users)) {
-                                  const seen = new Set();
-                                  lastKnownUsers = data.users.filter(u => { const id = String(u.sessionId||u.email||''); if(!id || seen.has(id)) return false; seen.add(id); return true; });
+                                  const byKey = new Map();
+                                  (data.users || []).forEach(u => {
+                                      const key = String(u.email || u.sessionId || '').toLowerCase().trim() || String(u.sessionId || Math.random());
+                                      const prev = byKey.get(key);
+                                      const uTs = Date.parse(u.ultimaAtividade || u.ultimaPresenca || u.updatedAt || 0) || 0;
+                                      const pTs = prev ? (Date.parse(prev.ultimaAtividade || prev.ultimaPresenca || prev.updatedAt || 0) || 0) : -1;
+                                      if (!prev || uTs >= pTs) byKey.set(key, u);
+                                  });
+                                  lastKnownUsers = Array.from(byKey.values());
                                   renderMeetParticipants();
                                   const countEl = document.getElementById('presence-count'); if (countEl) countEl.textContent = lastKnownUsers.length + ' online';
                               }
@@ -1756,8 +1763,15 @@
                     if (r.ok) {
                         const data = await r.json().catch(() => null);
                         if (data && Array.isArray(data.users)) {
-                            const seen = new Set();
-                            lastKnownUsers = data.users.filter(u => { const id = String(u.sessionId||u.email||''); if(!id || seen.has(id)) return false; seen.add(id); return true; });
+                            const byKey = new Map();
+                            (data.users || []).forEach(u => {
+                                const key = String(u.email || u.sessionId || '').toLowerCase().trim() || String(u.sessionId || Math.random());
+                                const prev = byKey.get(key);
+                                const uTs = Date.parse(u.ultimaAtividade || u.ultimaPresenca || 0) || 0;
+                                const pTs = prev ? (Date.parse(prev.ultimaAtividade || prev.ultimaPresenca || 0) || 0) : -1;
+                                if (!prev || uTs >= pTs) byKey.set(key, u);
+                            });
+                            lastKnownUsers = Array.from(byKey.values());
                             updateRemoteAvatarsState(lastKnownUsers);
                             const countEl = document.getElementById('presence-count');
                             if (countEl) countEl.textContent = lastKnownUsers.length + ' online';
@@ -2744,10 +2758,7 @@
                 const hasMe = users.some(u => String(u.email||'').toLowerCase() === myEmail);
                 if (!hasMe) users.unshift({ nome: currentUser.nomeCompleto || currentUser.email, email: currentUser.email, avatarImg: currentUser.img || currentUser.fotoPerfil || '', tipoUser: currentUser.tipoUser || 'Usuário' });
             }
-            const presenceCountText = (document.getElementById('presence-count')?.textContent || '').trim();
-            const presenceNum = parseInt(presenceCountText, 10);
-            const displayCount = (!isNaN(presenceNum) && presenceNum > users.length) ? presenceNum : users.length;
-            if (count) count.textContent = displayCount + ' online';
+            if (count) count.textContent = users.length + ' online';
             list.innerHTML = '';
             users.forEach(u => {
                 const name = String(u.nome || u.email || 'Usuário');
@@ -2997,8 +3008,15 @@
                     if (rr.ok) {
                         const dd = await rr.json().catch(()=>null);
                         if (dd && Array.isArray(dd.users)) {
-                            const seen = new Set();
-                            lastKnownUsers = dd.users.filter(u => { const id = String(u.sessionId||u.email||''); if(!id || seen.has(id)) return false; seen.add(id); return true; });
+                            const byKey = new Map();
+                            (dd.users || []).forEach(u => {
+                                const key = String(u.email || u.sessionId || '').toLowerCase().trim() || String(u.sessionId || Math.random());
+                                const prev = byKey.get(key);
+                                const uTs = Date.parse(u.ultimaAtividade || u.ultimaPresenca || 0) || 0;
+                                const pTs = prev ? (Date.parse(prev.ultimaAtividade || prev.ultimaPresenca || 0) || 0) : -1;
+                                if (!prev || uTs >= pTs) byKey.set(key, u);
+                            });
+                            lastKnownUsers = Array.from(byKey.values());
                             const countEl = document.getElementById('presence-count');
                             if (countEl) countEl.textContent = lastKnownUsers.length + ' online';
                             console.log('[PTT] state refresh users=', lastKnownUsers.map(u=>({email:u.email, sessionId:u.sessionId})));
@@ -3405,6 +3423,10 @@
 
 
  // touch
+
+
+
+
 
 
 
