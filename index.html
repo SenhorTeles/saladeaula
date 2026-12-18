@@ -2065,7 +2065,7 @@
                     const localForwardSpeed = (entry.vel.x * forwardX) + (entry.vel.z * forwardZ);
                     const maxLean = 0.18;
                     const sp = Math.min(1, Math.sqrt(speedSq) / 2.5);
-                    targetLeanX = -localForwardSpeed * maxLean * sp; // frente ao andar pra frente, tr?s ao andar pra tr?s
+                    targetLeanX = localForwardSpeed * maxLean * sp; // frente ao andar pra frente, tr?s ao andar pra tr?s
                 }
                 // Sem inclina??o lateral (evita tombar de lado)
                 entry.group.rotation.x += (targetLeanX - entry.group.rotation.x) * Math.min(1, dt * 6);
