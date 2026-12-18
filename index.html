@@ -1780,9 +1780,17 @@
                             (data.users || []).forEach(u => {
                                 const key = String(u.email || u.sessionId || '').toLowerCase().trim() || String(u.sessionId || Math.random());
                                 const prev = byKey.get(key);
-                                const uTs = Date.parse(u.ultimaAtividade || u.ultimaPresenca || 0) || 0;
-                                const pTs = prev ? (Date.parse(prev.ultimaAtividade || prev.ultimaPresenca || 0) || 0) : -1;
-                                if (!prev || uTs >= pTs) byKey.set(key, u);
+                                const uTs = Date.parse(u.ultimaAtividade || u.ultimaPresenca || u.updatedAt || 0) || 0;
+                                const pTs = prev ? (Date.parse(prev.ultimaAtividade || prev.ultimaPresenca || prev.updatedAt || 0) || 0) : -1;
+                                if (!prev || uTs > pTs) {
+                                    byKey.set(key, u);
+                                } else if (uTs === pTs && prev) {
+                                    // empate: mantém o registro já exibido (evita alternância/piscada)
+                                    const prevShown = (lastKnownUsers || []).find(x => (String(x.email || x.sessionId || '').toLowerCase().trim() || String(x.sessionId||'')) === key);
+                                    const keepPrevShown = prevShown && String(prevShown.sessionId||'') === String(u.sessionId||'');
+                                    if (keepPrevShown) byKey.set(key, u);
+                                    // caso contrário mantém prev
+                                }
                             });
                             lastKnownUsers = Array.from(byKey.values());
                             updateRemoteAvatarsState(lastKnownUsers);
@@ -1831,31 +1839,46 @@
                 activeIds.add(uid);
 
                 const baseY = 0;
-                const nx = Number(u.posX) || 0;
-                const nz = Number(u.posZ) || 0;
-                const nyaw = Number(u.yaw) || 0;
-                const npitch = Math.max(-1.2, Math.min(1.2, Number(u.pitch) || 0)); // limitar pitch da cabeça
+                const nx = Number(u.posX);
+                const nz = Number(u.posZ);
+                const nyaw = Number(u.yaw);
+                const npitchRaw = Number(u.pitch);
+                const hasValidPos = Number.isFinite(nx) && Number.isFinite(nz);
+                const safeNx = hasValidPos ? nx : 0;
+                const safeNz = hasValidPos ? nz : 0;
+                const safeYaw = Number.isFinite(nyaw) ? nyaw : 0;
+                const safePitch = Math.max(-1.2, Math.min(1.2, Number.isFinite(npitchRaw) ? npitchRaw : 0)); // limitar pitch da cabeça
                 let entry = remoteAvatars.get(uid);
+                if (!entry && uSession) {
+                    // migração suave: se antes existia por sessionId, reaproveita para não piscar
+                    const old = remoteAvatars.get('sess:' + uSession) || remoteAvatars.get(uSession);
+                    if (old) {
+                        remoteAvatars.delete('sess:' + uSession);
+                        remoteAvatars.delete(uSession);
+                        remoteAvatars.set(uid, old);
+                        entry = old;
+                    }
+                }
                 if (!entry) {
                     const userColor = u.avatarCor || colorFromString(u.email || u.sessionId || 'u');
                     const robotGroup = buildSimpleRobot(userColor);
                     const nameSprite = makeNameSprite(u.nome || u.email || 'Aluno', userColor, u.avatarImg || '');
                     robotGroup.add(nameSprite);
-                    robotGroup.position.set(nx, baseY, nz);
+                    robotGroup.position.set(safeNx, baseY, safeNz);
                     // Modelo do robô olha para +Z; yaw do jogador 0 olha para -Z.
                     // Offset de +PI alinha a orientação visual com a direção real do jogador.
-                    robotGroup.rotation.y = nyaw + Math.PI;
+                    robotGroup.rotation.y = safeYaw + Math.PI;
                     const headPivot = robotGroup.getObjectByName('headPivot');
-                    if (headPivot) headPivot.rotation.x = npitch;
+                    if (headPivot) headPivot.rotation.x = safePitch;
                     scene.add(robotGroup);
                     entry = {
                         group: robotGroup,
-                        prevPos: new THREE.Vector3(nx, baseY, nz),
-                        targetPos: new THREE.Vector3(nx, baseY, nz),
-                        prevYaw: nyaw,
-                        targetYaw: nyaw,
-                        prevPitch: npitch,
-                        targetPitch: npitch,
+                        prevPos: new THREE.Vector3(safeNx, baseY, safeNz),
+                        targetPos: new THREE.Vector3(safeNx, baseY, safeNz),
+                        prevYaw: safeYaw,
+                        targetYaw: safeYaw,
+                        prevPitch: safePitch,
+                        targetPitch: safePitch,
                         lastUpdate: now,
                         interval: 600,
                         avatarImg: u.avatarImg || '',
@@ -1875,10 +1898,10 @@
                         entry.group.add(makeNameSprite(u.nome || u.email || 'Aluno', u.avatarCor || '#22d3ee', nextImg));
                         entry.avatarImg = nextImg;
                     }
-                    const newTarget = new THREE.Vector3(nx, baseY, nz);
+                    const newTarget = new THREE.Vector3(safeNx, baseY, safeNz);
                     const posChanged = newTarget.distanceToSquared(entry.targetPos) > 0.000001;
-                    const yawChanged = Math.abs(normalizeAngle(nyaw - entry.targetYaw)) > 0.0005;
-                    const pitchChanged = Math.abs(npitch - (entry.targetPitch || 0)) > 0.0005;
+                    const yawChanged = Math.abs(normalizeAngle(safeYaw - entry.targetYaw)) > 0.0005;
+                    const pitchChanged = Math.abs(safePitch - (entry.targetPitch || 0)) > 0.0005;
                     if (posChanged || yawChanged || pitchChanged) {
                         // Parte da posição/rotação visual atual para evitar salto/teleporte.
                         const tPrev = Math.min(1, (now - entry.lastUpdate) / Math.max(100, entry.interval || 1000));
@@ -1887,6 +1910,25 @@
                         const currentPitch = (entry.prevPitch || 0) + ((entry.targetPitch || 0) - (entry.prevPitch || 0)) * tPrev;
 
                         const elapsed = Math.max(80, now - entry.lastUpdate);
+                        const dist = currentPos.distanceTo(newTarget);
+
+                        // Se veio um pacote muito discrepante (sessão trocada / reset / teleporte), não "puxa" cruzando a sala
+                        if (dist > 3.5 && elapsed < 2000) {
+                            entry.prevPos.copy(newTarget);
+                            entry.targetPos.copy(newTarget);
+                            entry.prevYaw = safeYaw;
+                            entry.targetYaw = safeYaw;
+                            entry.prevPitch = safePitch;
+                            entry.targetPitch = safePitch;
+                            entry.group.position.copy(newTarget);
+                            entry.group.rotation.y = safeYaw + Math.PI;
+                            entry.vel.set(0,0,0);
+                            entry.interval = 400;
+                            entry.lastUpdate = now;
+                            entry.lastSeen = now;
+                            return;
+                        }
+
                         // Intervalo de transição levemente maior que o intervalo real de atualização
                         // para esconder jitter e manter movimento contínuo entre snapshots.
                         entry.interval = Math.min(1000, Math.max(200, elapsed * 1.05));
@@ -1894,9 +1936,9 @@
                         entry.prevPos.copy(currentPos);
                         entry.targetPos.copy(newTarget);
                         entry.prevYaw = currentYaw;
-                        entry.targetYaw = nyaw;
+                        entry.targetYaw = safeYaw;
                         entry.prevPitch = currentPitch;
-                        entry.targetPitch = npitch;
+                        entry.targetPitch = safePitch;
                         // Velocidade para extrapolação suave (dead reckoning) entre snapshots
                         const dtSec = Math.max(0.08, elapsed / 1000);
                         entry.vel = newTarget.clone().sub(currentPos).divideScalar(dtSec);
@@ -3438,6 +3480,11 @@
 
 
  // touch
+
+
+
+
+
 
 
 
