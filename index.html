@@ -1460,9 +1460,16 @@
             visorBezel.scale.set(1.22, 0.94, 0.99);
             headPivot.add(visorBezel);
 
-            const visorScreen = new THREE.Mesh(new THREE.SphereGeometry(0.395, 40, 28, Math.PI / 2 - 0.70, 1.40, Math.PI / 2 - 0.46, 0.92), new THREE.MeshStandardMaterial({ color: 0x06111d, emissive: accent, emissiveIntensity: 0.6, roughness: 0.1, metalness: 0.2 }));
+            const visorScreen = new THREE.Mesh(new THREE.SphereGeometry(0.395, 40, 28, Math.PI / 2 - 0.70, 1.40, Math.PI / 2 - 0.46, 0.92), new THREE.MeshStandardMaterial({ color: 0x06111d, emissive: accent, emissiveIntensity: 0.3, roughness: 0.1, metalness: 0.2 }));
             visorScreen.scale.set(1.22, 0.94, 0.995);
             headPivot.add(visorScreen);
+
+            // Olhos brilhantes vis?veis no visor
+            [-0.12, 0.12].forEach((x) => {
+                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 18, 16), blueGlow);
+                eye.position.set(x, 0.02, 0.36);
+                headPivot.add(eye);
+            });
 
             [-1, 1].forEach((side) => {
                 const earGroup = new THREE.Group();
@@ -1721,8 +1728,10 @@
                 const npitch = Math.max(-1.2, Math.min(1.2, Number(u.pitch) || 0)); // limitar pitch da cabeça
                 let entry = remoteAvatars.get(uid);
                 if (!entry) {
-                    const robotGroup = buildSimpleRobot(u.avatarCor || '#22d3ee');
-                    const nameSprite = makeNameSprite(u.nome || u.email || 'Aluno', u.avatarCor || '#22d3ee', u.avatarImg || '');
+                    const userColor = u.avatarCor || colorFromString(u.email || u.sessionId || 'u');
+                    const robotGroup = buildSimpleRobot(userColor);
+                    const userColor = u.avatarCor || colorFromString(u.email || u.sessionId || 'u');
+                    const nameSprite = makeNameSprite(u.nome || u.email || 'Aluno', userColor, u.avatarImg || '');
                     robotGroup.add(nameSprite);
                     robotGroup.position.set(nx, baseY, nz);
                     // Modelo do robô olha para +Z; yaw do jogador 0 olha para -Z.
