@@ -2724,7 +2724,7 @@
         function updateMeetAdminActions() {
             const el = document.getElementById('meet-admin-actions');
             if (!el) return;
-            if (typeof isAdmin === 'function' && isAdmin()) {
+            if (authReady) {
                 el.classList.remove('hidden');
                 el.classList.add('flex');
             } else {
@@ -3405,6 +3405,7 @@
 
 
  // touch
+
 
 
 
