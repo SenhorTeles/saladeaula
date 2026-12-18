@@ -1752,7 +1752,7 @@
                 // Se o sessionId bater, ou se nao temos sessionId mas o email bater com o usuário logado, ignoramos a nos mesmos
                 const myEmail = (currentUser && (currentUser.email||'').toLowerCase()) || '';
                 const uEmail = (u.email||'').toLowerCase();
-                if (mySession && uid === mySession) return;
+                if (mySession && uid === mySession) return;\n                if (!mySession && currentSessionId && uid === String(currentSessionId)) return;
                 if (!mySession && myEmail && uEmail && myEmail === uEmail) return;
                 activeIds.add(uid);
 
