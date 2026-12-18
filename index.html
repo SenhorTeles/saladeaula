@@ -1307,6 +1307,28 @@
             } catch(e){ console.error(e); setLoginError('Erro de conexão com a API do Libryon.'); }
             finally{ if(btn){ btn.disabled=false; btn.textContent='Entrar na sala'; } }
         }
+
+        async function doLogout(){
+            try { await apiFetch('/api/auth/logout', { method: 'POST', body: {} }); } catch(_){}
+            try {
+                localStorage.removeItem('sala_session_id');
+                sessionStorage.removeItem('sala_session_id_tab');
+            } catch(_){}
+            authReady = false;
+            currentUser = null;
+            isAdminUser = false;
+            currentSessionId = null;
+            lastKnownUsers = [];
+            try {
+                remoteAvatars.forEach((entry) => { try { scene.remove(entry.group); } catch(_){} });
+                remoteAvatars.clear();
+            } catch(_){}
+            if (syncInterval) { try { clearInterval(syncInterval); } catch(_){} syncInterval = null; }
+            applyRoleUI();
+            const modal=document.getElementById('login-modal'); if(modal) modal.classList.remove('hidden');
+            setLoginError('');
+            showToast('Voc? saiu da sala.');
+        }
         async function ensureAuth(){
             const forceRelogin = localStorage.getItem('sala_force_relogin') === '1';
             if (forceRelogin) {
@@ -2885,6 +2907,8 @@
             if (loginBtn) loginBtn.addEventListener('click', doLogin);
             const lp = document.getElementById('login-password'); if (lp) lp.addEventListener('keydown', (e)=>{ if(e.key==='Enter') doLogin(); });
             const le = document.getElementById('login-email'); if (le) le.addEventListener('keydown', (e)=>{ if(e.key==='Enter') document.getElementById('login-password')?.focus(); });
+            const btnLogout = document.getElementById('btn-logout');
+            if (btnLogout) btnLogout.addEventListener('click', doLogout);
             // Bot?es admin no painel Meet (Q) reutilizam as ações existentes
             const meetShare = document.getElementById('meet-btn-share');
             if (meetShare) meetShare.addEventListener('click', () => { const b=document.getElementById('btn-share-screen'); if (b) b.click(); });
@@ -3487,8 +3511,14 @@
         </div>
       </div>
     </div>
-    <div id="hud-user" class="hidden fixed top-4 right-4 z-[90] pointer-events-none">
-
+    <div id="hud-user" class="hidden fixed top-4 right-4 z-[90]">
+        <div class="pointer-events-auto flex items-center gap-2 bg-[#0b1220]/80 backdrop-blur-xl border border-white/10 rounded-2xl px-3 py-2 shadow-2xl">
+            <div class="min-w-0">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 leading-none mb-1">Conectado</div>
+                <div id="ui-user-label" class="text-xs font-semibold text-white truncate max-w-[220px]"></div>
+            </div>
+            <button id="btn-logout" class="ml-1 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-red-500/20 hover:text-red-200 text-slate-200 text-xs font-semibold border border-white/10 transition">Sair</button>
+        </div>
     </div>
 </body>
 </html>
