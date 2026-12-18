@@ -549,7 +549,10 @@
                                       const prev = byKey.get(key);
                                       const uTs = Date.parse(u.ultimaAtividade || u.ultimaPresenca || u.updatedAt || 0) || 0;
                                       const pTs = prev ? (Date.parse(prev.ultimaAtividade || prev.ultimaPresenca || prev.updatedAt || 0) || 0) : -1;
-                                      if (!prev || uTs >= pTs) byKey.set(key, u);
+                                      const prevShown = (lastKnownUsers || []).find(x => (String(x.email || x.sessionId || '').toLowerCase().trim() || String(x.sessionId||'')) === key);
+                                      if (!prev) { byKey.set(key, u); return; }
+                                      if (prevShown && String(prevShown.sessionId||'') && String(u.sessionId||'') && String(prevShown.sessionId||'') !== String(u.sessionId||'') && Math.abs(uTs - pTs) < 5000) { byKey.set(key, prev); return; }
+                                      if (uTs >= pTs) byKey.set(key, u);
                                   });
                                   lastKnownUsers = Array.from(byKey.values());
                                   renderMeetParticipants();
@@ -1782,7 +1785,16 @@
                                 const prev = byKey.get(key);
                                 const uTs = Date.parse(u.ultimaAtividade || u.ultimaPresenca || u.updatedAt || 0) || 0;
                                 const pTs = prev ? (Date.parse(prev.ultimaAtividade || prev.ultimaPresenca || prev.updatedAt || 0) || 0) : -1;
-                                if (!prev || uTs > pTs) {
+                                const prevShown = (lastKnownUsers || []).find(x => (String(x.email || x.sessionId || '').toLowerCase().trim() || String(x.sessionId||'')) === key);
+                                if (!prev) { byKey.set(key, u); return; }
+                                // Mesma conta com 2 sess?es ativas: n?o alternar sess?o (isso causa o boneco "puxar")
+                                if (prevShown && String(prevShown.sessionId||'') && String(u.sessionId||'') && String(prevShown.sessionId||'') !== String(u.sessionId||'')) {
+                                    const prevIsShown = String(prev.sessionId||'') === String(prevShown.sessionId||'');
+                                    const curIsShown = String(u.sessionId||'') === String(prevShown.sessionId||'');
+                                    if (prevIsShown && Math.abs(uTs - pTs) < 8000) { byKey.set(key, prev); return; }
+                                    if (curIsShown && Math.abs(uTs - pTs) < 8000) { byKey.set(key, u); return; }
+                                }
+                                if (uTs >= pTs) {
                                     byKey.set(key, u);
                                 } else if (uTs === pTs && prev) {
                                     // empate: mantém o registro já exibido (evita alternância/piscada)
@@ -3071,7 +3083,10 @@
                                 const prev = byKey.get(key);
                                 const uTs = Date.parse(u.ultimaAtividade || u.ultimaPresenca || 0) || 0;
                                 const pTs = prev ? (Date.parse(prev.ultimaAtividade || prev.ultimaPresenca || 0) || 0) : -1;
-                                if (!prev || uTs >= pTs) byKey.set(key, u);
+                                const prevShown = (lastKnownUsers || []).find(x => (String(x.email || x.sessionId || '').toLowerCase().trim() || String(x.sessionId||'')) === key);
+                                if (!prev) { byKey.set(key, u); return; }
+                                if (prevShown && String(prevShown.sessionId||'') && String(u.sessionId||'') && String(prevShown.sessionId||'') !== String(u.sessionId||'') && Math.abs(uTs - pTs) < 5000) { byKey.set(key, prev); return; }
+                                if (uTs >= pTs) byKey.set(key, u);
                             });
                             lastKnownUsers = Array.from(byKey.values());
                             const countEl = document.getElementById('presence-count');
