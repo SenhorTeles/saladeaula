@@ -1382,15 +1382,21 @@
             const lower=new THREE.Mesh(new THREE.CylinderGeometry(0.20,0.08,0.34,20), matDark); lower.position.y=0.57; root.add(lower);
             const hoverRing=new THREE.Mesh(new THREE.TorusGeometry(0.14,0.02,10,24), matGlow); hoverRing.rotation.x=Math.PI/2; hoverRing.position.y=0.41; root.add(hoverRing);
             const flameOuter=new THREE.Mesh(new THREE.ConeGeometry(0.11,0.32,18), new THREE.MeshStandardMaterial({ color:accent, emissive:accent, emissiveIntensity:1.6, transparent:true, opacity:0.7, roughness:0.2 }));
-            flameOuter.position.y=0.23; flameOuter.rotation.x=Math.PI; flameOuter.name='flameOuter'; root.add(flameOuter);
+            flameOuter.position.y=0.18; flameOuter.rotation.x=0; flameOuter.name='flameOuter'; root.add(flameOuter);
             const flameInner=new THREE.Mesh(new THREE.ConeGeometry(0.055,0.2,16), new THREE.MeshStandardMaterial({ color:0xffffff, emissive:accent, emissiveIntensity:2.0, transparent:true, opacity:0.9, roughness:0.1 }));
-            flameInner.position.y=0.25; flameInner.rotation.x=Math.PI; flameInner.name='flameInner'; root.add(flameInner);
+            flameInner.position.y=0.19; flameInner.rotation.x=0; flameInner.name='flameInner'; root.add(flameInner);
 
             [-1,1].forEach((side)=>{
-                const shoulder=new THREE.Mesh(new THREE.SphereGeometry(0.075,14,12), matDark); shoulder.position.set(side*0.28,0.99,0); root.add(shoulder);
-                const arm=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.04,0.28,10), matBody); arm.position.set(side*0.36,0.85,-0.02); arm.rotation.z=side*0.35; arm.rotation.x=-0.25; root.add(arm);
-                const hand=new THREE.Mesh(new THREE.SphereGeometry(0.055,12,10), matDark); hand.position.set(side*0.42,0.71,0.05); root.add(hand);
+                const shoulder=new THREE.Mesh(new THREE.SphereGeometry(0.075,14,12), matDark); shoulder.position.set(side*0.29,1.02,0.02); root.add(shoulder);
+                const arm=new THREE.Mesh(new THREE.CylinderGeometry(0.042,0.038,0.28,10), matBody); arm.position.set(side*0.34,0.88,0.08); arm.rotation.z=side*0.12; arm.rotation.x=0.18; root.add(arm);
+                const hand=new THREE.Mesh(new THREE.SphereGeometry(0.05,12,10), matDark); hand.position.set(side*0.34,0.74,0.14); root.add(hand);
             });
+
+            // Ajuste do cone propulsor/chama (canh?o de fogo) para baixo na base
+            const coneBase = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.22, 18), matDark);
+            coneBase.position.y = 0.38;
+            coneBase.rotation.x = Math.PI;
+            root.add(coneBase);
 
             root.scale.set(0.75, 0.78, 0.75);
             root.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=false; } });
