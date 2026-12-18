@@ -1726,6 +1726,17 @@
             p3.position.set(-1.3, 1.8, -ROOM.depth / 2 + 0.03);
             scene.add(p3);
 
+            // --- ESTANTES DE LIVROS NAS LATERAIS DA FRENTE ---
+            const frontShelfLeft = createBookshelf(woodMat, darkWoodMat, backMat, trimMat, 1.6, ROOM.height, 0.45, 6);
+            frontShelfLeft.rotation.y = Math.PI / 2;
+            frontShelfLeft.position.set(-ROOM.width / 2 + 0.23, ROOM.height / 2, -ROOM.depth / 2 + 1.2);
+            scene.add(frontShelfLeft);
+
+            const frontShelfRight = createBookshelf(woodMat, darkWoodMat, backMat, trimMat, 1.6, ROOM.height, 0.45, 6);
+            frontShelfRight.rotation.y = -Math.PI / 2;
+            frontShelfRight.position.set(ROOM.width / 2 - 0.23, ROOM.height / 2, -ROOM.depth / 2 + 1.2);
+            scene.add(frontShelfRight);
+
             // Mesa do professor no lado esquerdo da frente
             const teacherDesk = new THREE.Group();
             const tDeskWidth = 2.0;
