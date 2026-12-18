@@ -1415,8 +1415,8 @@
                 const eh = 90 * blink;
                 // x1 = 160, x2 = 352
                 faceCtx.beginPath();
-                faceCtx.roundRect ? faceCtx.roundRect(110, ey - eh/2, 100, eh, 24) : faceCtx.rect(110, ey - eh/2, 100, eh);
-                faceCtx.roundRect ? faceCtx.roundRect(302, ey - eh/2, 100, eh, 24) : faceCtx.rect(302, ey - eh/2, 100, eh);
+                faceCtx.fillRect(110, ey - eh/2, 100, eh);
+                faceCtx.fillRect(302, ey - eh/2, 100, eh);
                 faceCtx.fill();
                 faceCtx.shadowBlur = 0;
                 faceTex.needsUpdate = true;
