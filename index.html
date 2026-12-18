@@ -1304,7 +1304,7 @@
             const photoMat = new THREE.SpriteMaterial({map:tex, transparent:true, depthTest:false});
             const photo = new THREE.Sprite(photoMat);
             photo.scale.set(0.34, 0.34, 1);
-            photo.position.y = 2.02;
+            photo.position.y = 2.62;
             photo.name = 'avatarPhoto';
             group.add(photo);
 
@@ -1362,8 +1362,8 @@
             x2.fillText(String(name||'Aluno').slice(0,18),128,34);
             const t2=new THREE.CanvasTexture(c2);
             const label=new THREE.Sprite(new THREE.SpriteMaterial({map:t2,transparent:true,depthTest:false}));
-            label.scale.set(0.95, 0.24, 1);
-            label.position.y = 1.78;
+            label.scale.set(1.10, 0.28, 1);
+            label.position.y = 2.36;
             label.name='nameLabel';
             group.add(label);
             return group;
