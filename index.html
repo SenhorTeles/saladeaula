@@ -1619,10 +1619,28 @@
                     headPivot.rotation.x += (desiredPitch - headPivot.rotation.x) * smooth;
                 }
 
-                // Feedback visual sutil: leve balanço quando há deslocamento real.
+                                // Rob? flutuante: sem "passinhos" (bob). Inclina suavemente na dire??o do movimento.
                 const moving = (entry.prevPos.distanceToSquared(entry.targetPos) > 0.0004 && t < 1.15) || (entry.vel && entry.vel.lengthSq() > 0.0005);
-                const bob = moving ? Math.sin(now * 0.01) * 0.015 : 0;
-                entry.group.position.y = (entry.baseY || 0) + bob;
+                entry.group.position.y = (entry.baseY || 0);
+
+                // Calcula inclina??o com base na velocidade no espa?o local do rob?
+                const speedSq = entry.vel ? entry.vel.lengthSq() : 0;
+                let targetLeanX = 0; // inclinar para frente/tr?s
+                let targetLeanZ = 0; // inclinar para os lados
+                if (moving && speedSq > 0.0001) {
+                    const yaw = entry.group.rotation.y - Math.PI; // yaw do jogador (sem offset do modelo)
+                    const cos = Math.cos(yaw);
+                    const sin = Math.sin(yaw);
+                    // velocidade local: forward = -z no espa?o do jogador, right = +x
+                    const localForward = (-entry.vel.x * sin) + (-entry.vel.z * cos);
+                    const localRight = (entry.vel.x * cos) + (-entry.vel.z * sin);
+                    const maxLean = 0.18;
+                    const sp = Math.min(1, Math.sqrt(speedSq) / 2.5);
+                    targetLeanX = -localForward * maxLean * sp; // inclina para frente ao andar
+                    targetLeanZ = -localRight * maxLean * sp;   // inclina para o lado do movimento
+                }
+                entry.group.rotation.x += (targetLeanX - entry.group.rotation.x) * Math.min(1, dt * 6);
+                entry.group.rotation.z += (targetLeanZ - entry.group.rotation.z) * Math.min(1, dt * 6);
 
                 const time = clock.getElapsedTime();
                 const flameOuter = entry.group.getObjectByName('flameOuter');
