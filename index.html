@@ -1730,7 +1730,6 @@
                 if (!entry) {
                     const userColor = u.avatarCor || colorFromString(u.email || u.sessionId || 'u');
                     const robotGroup = buildSimpleRobot(userColor);
-                    const userColor = u.avatarCor || colorFromString(u.email || u.sessionId || 'u');
                     const nameSprite = makeNameSprite(u.nome || u.email || 'Aluno', userColor, u.avatarImg || '');
                     robotGroup.add(nameSprite);
                     robotGroup.position.set(nx, baseY, nz);
