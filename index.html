@@ -1387,151 +1387,150 @@
         }
 
         function buildSimpleRobot(colorHex){
-            const root=new THREE.Group();
-            const accent=new THREE.Color(colorHex||'#38bdf8');
-            const ceramicWhite=new THREE.MeshStandardMaterial({color:0xf4f6fa,roughness:0.22,metalness:0.14});
-            const darkMetal=new THREE.MeshStandardMaterial({color:0x161a23,roughness:0.35,metalness:0.78});
-            const chromeTrim=new THREE.MeshStandardMaterial({color:0xbec7d6,roughness:0.18,metalness:0.9});
-            const glowMat=new THREE.MeshStandardMaterial({color:accent,emissive:accent,emissiveIntensity:1.25,roughness:0.2,metalness:0.1});
+            const root = new THREE.Group();
+            const accent = new THREE.Color(colorHex || '#38bdf8');
+            const ceramicWhite = new THREE.MeshStandardMaterial({ color: 0xf4f6fa, roughness: 0.22, metalness: 0.14 });
+            const darkMetal = new THREE.MeshStandardMaterial({ color: 0x161a23, roughness: 0.35, metalness: 0.78 });
+            const chromeTrim = new THREE.MeshStandardMaterial({ color: 0xbec7d6, roughness: 0.18, metalness: 0.9 });
+            const blueGlow = new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 1.35, roughness: 0.2, metalness: 0.1 });
 
-            // Base flutuante + chama (estilo refer?ncia)
-            const hoverBase = new THREE.Group();
-            hoverBase.position.y = 0.28;
-            root.add(hoverBase);
-            const waist = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.16, 0.16, 24), darkMetal);
-            waist.position.y = 0.16;
-            hoverBase.add(waist);
-            const hoverRing = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.018, 12, 28), glowMat);
-            hoverRing.rotation.x = Math.PI/2;
-            hoverRing.position.y = 0.06;
-            hoverBase.add(hoverRing);
-            const flameOuter=new THREE.Mesh(new THREE.ConeGeometry(0.11,0.30,18), new THREE.MeshStandardMaterial({ color:accent, emissive:accent, emissiveIntensity:1.5, transparent:true, opacity:0.7, roughness:0.2 }));
-            flameOuter.position.y = -0.12;
+            // Chama/propulsor (para baixo)
+            const flameGroup = new THREE.Group();
+            flameGroup.position.set(0, 0.24, 0);
+            root.add(flameGroup);
+            const flameOuter = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.55, 20), new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 1.8, transparent: true, opacity: 0.65, roughness: 0.1 }));
             flameOuter.rotation.x = Math.PI;
-            flameOuter.name='flameOuter';
-            hoverBase.add(flameOuter);
-            const flameInner=new THREE.Mesh(new THREE.ConeGeometry(0.055,0.18,16), new THREE.MeshStandardMaterial({ color:0xffffff, emissive:accent, emissiveIntensity:2.0, transparent:true, opacity:0.92, roughness:0.1 }));
-            flameInner.position.y = -0.11;
+            flameOuter.name = 'flameOuter';
+            const flameInner = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.38, 16), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: accent, emissiveIntensity: 2.5, transparent: true, opacity: 0.9, roughness: 0.05 }));
             flameInner.rotation.x = Math.PI;
-            flameInner.name='flameInner';
-            hoverBase.add(flameInner);
+            flameInner.name = 'flameInner';
+            flameGroup.add(flameOuter, flameInner);
 
-            // Corpo
             const bodyGroup = new THREE.Group();
-            bodyGroup.position.y = 0.2;
             root.add(bodyGroup);
 
-            const torso = new THREE.Mesh(new THREE.SphereGeometry(0.38, 36, 28), ceramicWhite);
-            torso.scale.set(1.05, 1.12, 0.82);
-            torso.position.y = 0.82;
-            bodyGroup.add(torso);
+            const torsoShell = new THREE.Mesh(new THREE.SphereGeometry(0.38, 36, 28), ceramicWhite);
+            torsoShell.scale.set(1.06, 1.15, 0.82);
+            torsoShell.position.y = 0.92;
+            bodyGroup.add(torsoShell);
 
-            const collar = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.035, 14, 28), darkMetal);
-            collar.rotation.x = Math.PI/2;
-            collar.position.y = 1.16;
+            const collar = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.032, 16, 32), darkMetal);
+            collar.rotation.x = Math.PI / 2;
+            collar.position.y = 1.22;
             bodyGroup.add(collar);
 
-            const chestPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.14,0.06,28), darkMetal);
-            chestPlate.rotation.x = Math.PI/2;
-            chestPlate.position.set(0,0.90,0.28);
+            const chestPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.05, 28), darkMetal);
+            chestPlate.rotation.x = Math.PI / 2;
+            chestPlate.position.set(0, 0.96, 0.28);
             bodyGroup.add(chestPlate);
-            const chestRing = new THREE.Mesh(new THREE.TorusGeometry(0.085,0.014,12,24), glowMat);
-            chestRing.position.set(0,0.90,0.315);
+            const chestRing = new THREE.Mesh(new THREE.TorusGeometry(0.094, 0.014, 16, 32), blueGlow);
+            chestRing.position.set(0, 0.96, 0.31);
             bodyGroup.add(chestRing);
-            const chestDot = new THREE.Mesh(new THREE.CircleGeometry(0.032,20), glowMat);
-            chestDot.position.set(0,0.90,0.322);
-            bodyGroup.add(chestDot);
+            const chestCoreDot = new THREE.Mesh(new THREE.SphereGeometry(0.04, 18, 14), blueGlow);
+            chestCoreDot.position.set(0, 0.96, 0.305);
+            bodyGroup.add(chestCoreDot);
 
-            // Cabe?a + visor (piv? para olhar cima/baixo)
+            const waist = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.16, 0.14, 28), darkMetal);
+            waist.position.y = 0.52;
+            bodyGroup.add(waist);
+            const hoverRing = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.012, 12, 32), blueGlow);
+            hoverRing.rotation.x = Math.PI / 2;
+            hoverRing.position.y = 0.45;
+            bodyGroup.add(hoverRing);
+
+            const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.12, 0.16, 24), darkMetal);
+            neck.position.y = 1.32;
+            bodyGroup.add(neck);
+            const neckRing = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.01, 12, 28), blueGlow);
+            neckRing.rotation.x = Math.PI / 2;
+            neckRing.position.y = 1.32;
+            bodyGroup.add(neckRing);
+
+            // Cabe?a (piv? para olhar cima/baixo)
             const headPivot = new THREE.Group();
             headPivot.name = 'headPivot';
-            headPivot.position.set(0, 1.58, 0);
+            headPivot.position.set(0, 1.66, 0);
             bodyGroup.add(headPivot);
 
-            const headShell = new THREE.Mesh(new THREE.SphereGeometry(0.39, 40, 30), ceramicWhite);
+            const headShell = new THREE.Mesh(new THREE.SphereGeometry(0.38, 40, 30), ceramicWhite);
             headShell.scale.set(1.22, 0.94, 0.98);
             headPivot.add(headShell);
 
-            const visorBezel = new THREE.Mesh(new THREE.SphereGeometry(0.398, 40, 26, Math.PI/2 - 0.76, 1.52, Math.PI/2 - 0.52, 1.04), darkMetal);
+            const visorBezel = new THREE.Mesh(new THREE.SphereGeometry(0.388, 40, 28, Math.PI / 2 - 0.76, 1.52, Math.PI / 2 - 0.52, 1.04), darkMetal);
             visorBezel.scale.set(1.22, 0.94, 0.99);
             headPivot.add(visorBezel);
 
-            const visorScreen = new THREE.Mesh(new THREE.SphereGeometry(0.405, 40, 26, Math.PI/2 - 0.70, 1.40, Math.PI/2 - 0.46, 0.92), new THREE.MeshStandardMaterial({ color: 0x06111d, emissive: accent, emissiveIntensity: 0.55, roughness: 0.1, metalness: 0.2 }));
+            const visorScreen = new THREE.Mesh(new THREE.SphereGeometry(0.395, 40, 28, Math.PI / 2 - 0.70, 1.40, Math.PI / 2 - 0.46, 0.92), new THREE.MeshStandardMaterial({ color: 0x06111d, emissive: accent, emissiveIntensity: 0.6, roughness: 0.1, metalness: 0.2 }));
             visorScreen.scale.set(1.22, 0.94, 0.995);
             headPivot.add(visorScreen);
 
-            // Olhos simples (vis?veis e "fofos")
-            [-0.10,0.10].forEach((x)=>{
-                const eye = new THREE.Mesh(new THREE.CapsuleGeometry ? new THREE.CapsuleGeometry(0.03,0.055,4,10) : new THREE.CylinderGeometry(0.03,0.03,0.07,12), glowMat);
-                eye.rotation.z = Math.PI/2;
-                eye.position.set(x, 0.02, 0.34);
-                headPivot.add(eye);
+            [-1, 1].forEach((side) => {
+                const earGroup = new THREE.Group();
+                earGroup.position.set(side * 0.47, 0, -0.01);
+                const earCup = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.08, 24), darkMetal);
+                earCup.rotation.z = Math.PI / 2;
+                earGroup.add(earCup);
+                const earRing = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.012, 12, 28), blueGlow);
+                earRing.rotation.y = Math.PI / 2;
+                earRing.position.x = side * 0.04;
+                earGroup.add(earRing);
+                headPivot.add(earGroup);
             });
 
-            // Orelhas
-            [-1,1].forEach((side)=>{
-                const earCup = new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.13,0.09,24), darkMetal);
-                earCup.rotation.z = Math.PI/2;
-                earCup.position.set(side*0.49, 0.0, -0.01);
-                headPivot.add(earCup);
-                const earRing = new THREE.Mesh(new THREE.TorusGeometry(0.085,0.012,12,28), glowMat);
-                earRing.rotation.y = Math.PI/2;
-                earRing.position.set(side*0.535, 0.0, -0.01);
-                headPivot.add(earRing);
-            });
-
-            // Antena
-            const antennaBase = new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.075,0.04,20), darkMetal);
-            antennaBase.position.set(0,0.36,0);
+            const antennaBase = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.04, 20), darkMetal);
+            antennaBase.position.y = 0.36;
             headPivot.add(antennaBase);
-            const antennaStem = new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.016,0.13,14), chromeTrim);
-            antennaStem.position.set(0,0.45,0);
+            const antennaStem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.13, 14), chromeTrim);
+            antennaStem.position.y = 0.44;
             headPivot.add(antennaStem);
-            const antennaTip = new THREE.Mesh(new THREE.SphereGeometry(0.035,16,14), glowMat);
-            antennaTip.position.set(0,0.53,0);
+            const antennaTip = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 14), blueGlow);
+            antennaTip.position.y = 0.52;
             headPivot.add(antennaTip);
 
-            // Bra?os articulados simples (alinhados, estilo refer?ncia)
-            [-1,1].forEach((side)=>{
-                const shoulder = new THREE.Group();
-                shoulder.position.set(side*0.43, 1.06, 0.02);
-                bodyGroup.add(shoulder);
+            // Bra?os articulados id?nticos ao modelo original
+            [-1, 1].forEach((side) => {
+                const shoulderPivot = new THREE.Group();
+                shoulderPivot.position.set(side * 0.43, 1.12, 0.02);
+                bodyGroup.add(shoulderPivot);
 
-                const shoulderJoint = new THREE.Mesh(new THREE.SphereGeometry(0.09, 18, 16), darkMetal);
-                shoulder.add(shoulderJoint);
-                const shoulderRing = new THREE.Mesh(new THREE.TorusGeometry(0.075,0.01,10,24), glowMat);
-                shoulderRing.rotation.y = Math.PI/2;
-                shoulderRing.position.x = side*0.02;
-                shoulder.add(shoulderRing);
+                const shoulderJoint = new THREE.Mesh(new THREE.SphereGeometry(0.09, 22, 18), darkMetal);
+                shoulderPivot.add(shoulderJoint);
 
-                const upper = makeCapsuleMesh(0.062, 0.22, ceramicWhite);
-                upper.position.set(side*0.03, -0.18, 0);
-                upper.rotation.z = side*0.12;
-                shoulder.add(upper);
+                const shoulderRing = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.01, 12, 24), blueGlow);
+                shoulderRing.rotation.y = Math.PI / 2;
+                shoulderRing.position.x = side * 0.02;
+                shoulderPivot.add(shoulderRing);
 
-                const elbow = new THREE.Group();
-                elbow.position.set(side*0.05, -0.34, 0);
-                shoulder.add(elbow);
-                const elbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.065, 16, 14), darkMetal);
-                elbow.add(elbowJoint);
+                const upperArm = makeCapsuleMesh(0.065, 0.22, ceramicWhite);
+                upperArm.position.y = -0.15;
+                shoulderPivot.add(upperArm);
 
-                const fore = makeCapsuleMesh(0.056, 0.20, ceramicWhite);
-                fore.position.set(0, -0.16, 0.04);
-                fore.rotation.x = -0.15;
-                elbow.add(fore);
+                const elbowPivot = new THREE.Group();
+                elbowPivot.position.set(0, -0.30, 0);
+                shoulderPivot.add(elbowPivot);
 
-                const hand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 18, 16), ceramicWhite);
-                hand.scale.set(0.95, 1.0, 0.72);
-                hand.position.set(0, -0.31, 0.07);
-                elbow.add(hand);
-                const handPad = new THREE.Mesh(new THREE.SphereGeometry(0.04, 14, 12), darkMetal);
-                handPad.scale.set(1,1,0.4);
-                handPad.position.set(0, -0.31, 0.10);
-                elbow.add(handPad);
+                const elbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.065, 20, 16), darkMetal);
+                elbowPivot.add(elbowJoint);
+
+                const forearm = makeCapsuleMesh(0.06, 0.20, ceramicWhite);
+                forearm.position.y = -0.14;
+                elbowPivot.add(forearm);
+
+                const handPivot = new THREE.Group();
+                handPivot.position.set(0, -0.26, 0);
+                elbowPivot.add(handPivot);
+
+                const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 16), darkMetal);
+                handPivot.add(wrist);
+
+                const palm = new THREE.Mesh(new THREE.SphereGeometry(0.08, 20, 16), ceramicWhite);
+                palm.scale.set(0.95, 1.05, 0.52);
+                palm.position.y = -0.07;
+                handPivot.add(palm);
             });
 
-            root.scale.set(0.82, 0.84, 0.82);
-            root.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=false; } });
+            root.scale.set(0.72, 0.74, 0.72);
+            root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
             return root;
         }
 
