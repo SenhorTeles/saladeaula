@@ -385,6 +385,7 @@
                     </label>
                     <button id="meet-btn-stop-share" class="bg-white/5 hover:bg-white/15 border border-white/10 text-slate-200 py-2 px-3 rounded-lg text-xs font-medium transition">Parar/Remover</button>
                 </div>
+                <button id="btn-logout-meet" class="bg-white/5 hover:bg-red-500/20 hover:text-red-200 border border-white/10 text-slate-200 py-2 px-3 rounded-lg text-xs font-semibold transition">Sair</button>
                 <button onclick="toggleImmersiveMode()" class="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-zinc-950 font-bold px-5 py-2 rounded-xl text-xs shadow-lg transition flex items-center gap-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                     Entrar no Modo Imersivo 3D (Q)
@@ -562,6 +563,7 @@
                     } catch(_) {}
                     showToast('Modo Reunião (Meet) ativo. Pressione Q para entrar na Sala 3D.');
                 } else {
+                    if (typeof applyRoleUI === 'function') applyRoleUI();
                     showToast('Modo Imersivo 3D ativo. Pressione Q para voltar ao Meet.');
                 }
             }
@@ -1287,7 +1289,7 @@
             const controls=document.getElementById('studio-controls'); if(controls) controls.style.display = authReady ? '' : 'none';
             const draw=document.getElementById('draw-toolbar'); if(draw && !admin) draw.classList.add('hidden');
             const badge=document.getElementById('presence-badge'); if(badge) badge.classList.toggle('hidden', !authReady);
-            const hud=document.getElementById('hud-user'); if(hud) hud.classList.toggle('hidden', !authReady);
+            const hud=document.getElementById('hud-user'); const meetOpen = !(document.getElementById('expanded-monitor-modal')?.classList.contains('hidden')); if(hud) hud.classList.toggle('hidden', !authReady || meetOpen);
             const userLabel=document.getElementById('ui-user-label'); if(userLabel) userLabel.textContent = currentUser ? ((currentUser.nomeCompleto || currentUser.nome || currentUser.email || '') + (admin ? ' (Admin)' : '')) : '';
             const hint=document.getElementById('mode-text'); if(hint && authReady && !admin) hint.textContent='Modo participante: você pode andar, sentar, usar Q e compartilhar tela/slide.';
         }
@@ -2909,6 +2911,8 @@
             const le = document.getElementById('login-email'); if (le) le.addEventListener('keydown', (e)=>{ if(e.key==='Enter') document.getElementById('login-password')?.focus(); });
             const btnLogout = document.getElementById('btn-logout');
             if (btnLogout) btnLogout.addEventListener('click', doLogout);
+            const btnLogoutMeet = document.getElementById('btn-logout-meet');
+            if (btnLogoutMeet) btnLogoutMeet.addEventListener('click', doLogout);
             // Bot?es admin no painel Meet (Q) reutilizam as ações existentes
             const meetShare = document.getElementById('meet-btn-share');
             if (meetShare) meetShare.addEventListener('click', () => { const b=document.getElementById('btn-share-screen'); if (b) b.click(); });
@@ -3525,6 +3529,7 @@
 
 
  // touch
+
 
 
 
