@@ -1957,10 +1957,10 @@
                 camera.position.copy(player.pos);
                 camera.rotation.y = player.yaw;
                 camera.rotation.x = player.pitch;
-                camera.rotation.z += (0 - camera.rotation.z) * Math.min(1, dt * 8);
+                camera.rotation.z += (0 - camera.rotation.z) * Math.min(1, dt * 3.5);
                 return;
             }
-            if (!authReady) { camera.position.copy(player.pos); camera.rotation.order='YXZ'; camera.rotation.y = player.yaw; camera.rotation.x = player.pitch; camera.rotation.z += (0 - camera.rotation.z) * Math.min(1, dt * 8); return; }
+            if (!authReady) { camera.position.copy(player.pos); camera.rotation.order='YXZ'; camera.rotation.y = player.yaw; camera.rotation.x = player.pitch; camera.rotation.z += (0 - camera.rotation.z) * Math.min(1, dt * 3.5); return; }
 
             // DireÃ§Ãµes horizontais baseadas no yaw atual da cÃ¢mera
             const forwardX = -Math.sin(player.yaw);
@@ -2001,17 +2001,20 @@
             player.eyeHeight += (targetEye - player.eyeHeight) * Math.min(1, dt * 10);
 
             // Sem anima??o de "passo" em primeira pessoa (rob? flutuante).
-            // Pequeno tilt de c?mera na dire??o do movimento para dar sensa??o de flutua??o.
+            // Tilt de c?mera suave na dire??o do movimento (mais sutil) e retorno suave ao parar.
             const horizSpeed = Math.hypot(player.vel.x, player.vel.z);
             const speedFactor = Math.min(1, horizSpeed / Math.max(0.001, moveSpeed));
             const forwardInput = (player.keys.forward ? 1 : 0) - (player.keys.backward ? 1 : 0);
             const sideInput = (player.keys.right ? 1 : 0) - (player.keys.left ? 1 : 0);
-            const targetRoll = -sideInput * 0.035 * speedFactor;
-            const targetPitchNudge = -forwardInput * 0.012 * speedFactor;
-            camera.rotation.z += (targetRoll - camera.rotation.z) * Math.min(1, dt * 6);
+            const targetRoll = -sideInput * 0.012 * speedFactor;       // inclina??o lateral mais suave
+            const targetPitchNudge = -forwardInput * 0.006 * speedFactor; // inclina??o frente/tr?s mais suave
+            // Interpola??o lenta para entrada e retorno suaves (sem "snap" ao parar)
+            camera.rotation.z += (targetRoll - camera.rotation.z) * Math.min(1, dt * 2.8);
+            if (typeof player.pitchNudge !== 'number') player.pitchNudge = 0;
+            player.pitchNudge += (targetPitchNudge - player.pitchNudge) * Math.min(1, dt * 2.8);
             camera.position.set(player.pos.x, player.eyeHeight, player.pos.z);
             camera.rotation.y = player.yaw;
-            camera.rotation.x = player.pitch + targetPitchNudge;
+            camera.rotation.x = player.pitch + player.pitchNudge;
         }
 
         function openDeskModal(){ if (!authReady) { const lm=document.getElementById('login-modal'); if(lm) lm.classList.remove('hidden'); return; } const modal = document.getElementById('desk-select-modal'); if (modal) modal.classList.remove('hidden'); }
