@@ -1455,24 +1455,25 @@
             // Bra?os (pendendo naturalmente, alinhados)
             [-1,1].forEach((side)=>{
                 const shoulder=new THREE.Mesh(new THREE.SphereGeometry(0.075,16,14), darkMetal);
-                shoulder.position.set(side*0.35,1.10,0.02); root.add(shoulder);
+                shoulder.position.set(side*0.34,1.10,0.02); root.add(shoulder);
 
                 const upperArm=new THREE.Mesh(new THREE.CapsuleGeometry(0.052,0.18,4,10), ceramicWhite);
-                upperArm.position.set(side*0.41,0.94,0.03);
-                upperArm.rotation.z = side*0.18;
+                upperArm.position.set(side*0.385,0.94,0.04);
+                upperArm.rotation.z = side*0.12;
+                upperArm.rotation.x = 0.06;
                 root.add(upperArm);
 
                 const elbow=new THREE.Mesh(new THREE.SphereGeometry(0.052,14,12), darkMetal);
-                elbow.position.set(side*0.45,0.82,0.05); root.add(elbow);
+                elbow.position.set(side*0.405,0.81,0.06); root.add(elbow);
 
                 const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(0.046,0.16,4,10), ceramicWhite);
-                forearm.position.set(side*0.47,0.69,0.09);
-                forearm.rotation.z = side*0.08;
-                forearm.rotation.x = -0.10;
+                forearm.position.set(side*0.415,0.68,0.10);
+                forearm.rotation.z = side*0.04;
+                forearm.rotation.x = -0.08;
                 root.add(forearm);
 
                 const hand=new THREE.Mesh(new THREE.SphereGeometry(0.052,14,12), darkMetal);
-                hand.position.set(side*0.48,0.58,0.12); root.add(hand);
+                hand.position.set(side*0.42,0.58,0.13); root.add(hand);
             });
 
             root.scale.set(0.78, 0.80, 0.78);
@@ -1797,7 +1798,8 @@
                     const prevPitch = entry.prevPitch || 0;
                     const targetPitch = entry.targetPitch || 0;
                     const desiredPitch = prevPitch + (targetPitch - prevPitch) * Math.min(1, t);
-                    headPivot.rotation.x += (desiredPitch - headPivot.rotation.x) * smooth;
+                    // Invertido: corrige olhar cima/baixo para os outros clientes
+                    headPivot.rotation.x += ((-desiredPitch) - headPivot.rotation.x) * smooth;
                 }
 
                                 // Rob? flutuante: sem "passinhos" (bob). Inclina suavemente na dire??o do movimento.
