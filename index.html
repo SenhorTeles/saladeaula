@@ -1723,7 +1723,7 @@
             const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x24140c, roughness: 0.62, metalness: 0.08 });
             const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.72, metalness: 0.06 });
             const ceilingMat = new THREE.MeshStandardMaterial({ map: ceilingTex, roughness: 0.82 });
-            const wallMat = new THREE.MeshStandardMaterial({ color: 0x1d1410, roughness: 0.9 }); // Marrom elegante clÃ¡ssico
+            const wallMat = new THREE.MeshStandardMaterial({ color: 0x385759, roughness: 0.85 }); // Verde-petr?leo / sage green // Marrom elegante clÃ¡ssico
             const brassMat = new THREE.MeshStandardMaterial({ color: 0xc9a043, roughness: 0.32, metalness: 0.78 });
 
             // --- CAIXA FECHADA DA SALA (PISO, TETO E 4 PAREDES) ---
@@ -1746,7 +1746,7 @@
             // Tapete clÃ¡ssico central (que vocÃª ama!)
             const rug = new THREE.Mesh(
                 new THREE.PlaneGeometry(3.6, 6.0),
-                new THREE.MeshStandardMaterial({ color: 0x421818, roughness: 0.95 })
+                new THREE.MeshStandardMaterial({ color: 0xb84a39, roughness: 0.9 })
             );
             rug.rotation.x = -Math.PI / 2;
             rug.position.set(0, 0.008, 0);
@@ -1754,7 +1754,7 @@
 
             const rugBorder = new THREE.Mesh(
                 new THREE.RingGeometry(1.6, 1.68, 4),
-                new THREE.MeshStandardMaterial({ color: 0x8a6d3b, roughness: 0.9 })
+                new THREE.MeshStandardMaterial({ color: 0xd4b886, roughness: 0.85 })
             );
             rugBorder.rotation.x = -Math.PI / 2;
             rugBorder.rotation.z = Math.PI / 4;
@@ -1906,7 +1906,7 @@
 
             warmLights = [];
             [-3, 0, 3].forEach(zPos => {
-                const pt = new THREE.PointLight(0xffcca0, 1.15, 8.0, 1.7);
+                const pt = new THREE.PointLight(0xffdf90, 1.30, 8.5, 1.6);
                 pt.position.set(0, 2.95, zPos);
                 scene.add(pt);
                 warmLights.push(pt);
