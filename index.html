@@ -1457,6 +1457,7 @@
         let lastRoomSlideUrl = '';
         let lastRoomBoardMode = '';
         let lastRoomScreenShareBy = '';
+        let lastKnownUsers = [];
 
         function applyRoomState(rs) {
             if (!rs) return;
@@ -2644,9 +2645,10 @@
             const list = document.getElementById('meet-participants-list');
             const count = document.getElementById('meet-participants-count');
             if (!list) return;
-            const users = (Array.isArray(lastKnownUsers) && lastKnownUsers.length)
-                ? lastKnownUsers
-                : (currentUser ? [{ nome: currentUser.nomeCompleto || currentUser.email, email: currentUser.email, avatarImg: currentUser.img || currentUser.fotoPerfil || '', tipoUser: currentUser.tipoUser || 'Usu?rio' }] : []);
+            const known = (typeof lastKnownUsers !== 'undefined' && Array.isArray(lastKnownUsers)) ? lastKnownUsers : [];
+            const users = (known.length)
+                ? known
+                : ((typeof currentUser !== 'undefined' && currentUser) ? [{ nome: currentUser.nomeCompleto || currentUser.email, email: currentUser.email, avatarImg: currentUser.img || currentUser.fotoPerfil || '', tipoUser: currentUser.tipoUser || 'Usu?rio' }] : []);
             if (count) count.textContent = users.length + ' online';
             list.innerHTML = '';
             users.forEach(u => {
@@ -2832,7 +2834,6 @@
             const pttPeers = new Map(); // email -> RTCPeerConnection
             const remoteAudioEls = new Map(); // email -> audio
             const pendingIce = new Map(); // email -> []
-            let lastKnownUsers = [];
             const ICE_SERVERS = [
                 { urls: 'stun:stun.l.google.com:19302' },
                 { urls: 'stun:stun1.l.google.com:19302' },
