@@ -104,7 +104,7 @@
 
     <!-- Ponto de mira central discreto (visÃ­vel no modo Pointer Lock) -->
     <div id="fps-crosshair" class="opacity-0"></div>
-    <div id="ptt-indicator" class="hidden fixed bottom-20 right-4 z-30 studio-glass px-3.5 py-2 rounded-full text-[11px] text-emerald-200 border border-emerald-400/40 bg-emerald-500/15 shadow-lg">??? Falando... (solte ESPA?O)</div>
+    <div id="ptt-indicator" class="hidden fixed bottom-20 right-4 z-30 studio-glass px-3.5 py-2 rounded-full text-[11px] text-emerald-200 border border-emerald-400/40 bg-emerald-500/15 shadow-lg">??? Falando... (solte ESPAÇO)</div>
 
     <!-- =========================================================
          GUIA OPCIONAL DE WEBCAM (ESQUERDA)
@@ -214,13 +214,13 @@
     ========================================================== -->
     <div id="game-hud" class="fixed bottom-4 right-4 z-20 hidden sm:flex items-center gap-2 studio-glass px-3.5 py-2 rounded-full text-[11px] text-slate-300 transition-all duration-300 pointer-events-none">
         <span><strong class="text-white">WASD</strong>: Andar</span>
-        <span class="text-slate-500">â€¢</span>
+        <span class="text-slate-500">•</span>
         <span><strong class="text-white">Mouse</strong>: Olhar</span>
-        <span class="text-slate-500">â€¢</span>
+        <span class="text-slate-500">•</span>
         <span><strong class="text-white">C</strong>: Agachar</span>
-        <span class="text-slate-500">â€¢</span>
-        <span><strong class="text-white">ESPA?O</strong>: Falar (segurar)</span>
-        <span class="text-slate-500">â€¢</span>
+        <span class="text-slate-500">•</span>
+        <span><strong class="text-white">ESPAÇO</strong>: Falar (segurar)</span>
+        <span class="text-slate-500">•</span>
         <span><strong class="text-white">H</strong>: Ocultar HUD</span>
     </div>
 
@@ -229,12 +229,12 @@
 
     <!-- Prompt para Sentar -->
     <div id="seat-prompt" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-30 studio-glass text-amber-300 text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-full shadow-lg transition-all pointer-events-none">
-        Pressione <strong class="text-white">E</strong> para escolher mesa â€¢ <strong class="text-white">Q</strong> para expandir/minimizar monitor
+        Pressione <strong class="text-white">E</strong> para escolher mesa • <strong class="text-white">Q</strong> para expandir/minimizar monitor
     </div>
 
     <!-- HUD de Sentado -->
     <div id="sitting-hud" class="hidden fixed bottom-16 left-1/2 -translate-x-1/2 z-30 studio-glass text-slate-200 text-xs px-4 py-2 rounded-full shadow-lg pointer-events-none">
-        Sentado na mesa â€¢ Pressione <strong class="text-white">E</strong> ou <strong class="text-white">WASD</strong> para levantar
+        Sentado na mesa • Pressione <strong class="text-white">E</strong> ou <strong class="text-white">WASD</strong> para levantar
     </div>
 
     <!-- Modal de Escolha de Mesa -->
@@ -258,42 +258,42 @@
                     <div class="grid grid-cols-1 gap-2">
                         <button onclick="sitAtDesk(-2.9, -1.2)" class="desk-btn text-left p-3 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition flex items-center justify-between">
                             <div>
-                                <strong class="text-white text-xs block">Fileira Frente â€¢ Esquerda</strong>
+                                <strong class="text-white text-xs block">Fileira Frente • Esquerda</strong>
                                 <span class="text-[11px] text-slate-400">PrÃ³ximo Ã  lousa e professor</span>
                             </div>
                             <span class="text-xs text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-lg">Sentar</span>
                         </button>
                         <button onclick="sitAtDesk(-1.5, -1.2)" class="desk-btn text-left p-3 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition flex items-center justify-between">
                             <div>
-                                <strong class="text-white text-xs block">Fileira Frente â€¢ Direita</strong>
+                                <strong class="text-white text-xs block">Fileira Frente • Direita</strong>
                                 <span class="text-[11px] text-slate-400">PrÃ³ximo ao corredor central</span>
                             </div>
                             <span class="text-xs text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-lg">Sentar</span>
                         </button>
                         <button onclick="sitAtDesk(-2.9, 1.2)" class="desk-btn text-left p-3 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition flex items-center justify-between">
                             <div>
-                                <strong class="text-white text-xs block">Fileira Meio â€¢ Esquerda</strong>
+                                <strong class="text-white text-xs block">Fileira Meio • Esquerda</strong>
                                 <span class="text-[11px] text-slate-400">PosiÃ§Ã£o centralizada</span>
                             </div>
                             <span class="text-xs text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-lg">Sentar</span>
                         </button>
                         <button onclick="sitAtDesk(-1.5, 1.2)" class="desk-btn text-left p-3 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition flex items-center justify-between">
                             <div>
-                                <strong class="text-white text-xs block">Fileira Meio â€¢ Direita</strong>
+                                <strong class="text-white text-xs block">Fileira Meio • Direita</strong>
                                 <span class="text-[11px] text-slate-400">Corredor central</span>
                             </div>
                             <span class="text-xs text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-lg">Sentar</span>
                         </button>
                         <button onclick="sitAtDesk(-2.9, 3.6)" class="desk-btn text-left p-3 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition flex items-center justify-between">
                             <div>
-                                <strong class="text-white text-xs block">Fileira Fundo â€¢ Esquerda</strong>
+                                <strong class="text-white text-xs block">Fileira Fundo • Esquerda</strong>
                                 <span class="text-[11px] text-slate-400">PrÃ³ximo aos fundos</span>
                             </div>
                             <span class="text-xs text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-lg">Sentar</span>
                         </button>
                         <button onclick="sitAtDesk(-1.5, 3.6)" class="desk-btn text-left p-3 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition flex items-center justify-between">
                             <div>
-                                <strong class="text-white text-xs block">Fileira Fundo â€¢ Direita</strong>
+                                <strong class="text-white text-xs block">Fileira Fundo • Direita</strong>
                                 <span class="text-[11px] text-slate-400">Fundos / corredor</span>
                             </div>
                             <span class="text-xs text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-lg">Sentar</span>
@@ -307,42 +307,42 @@
                     <div class="grid grid-cols-1 gap-2">
                         <button onclick="sitAtDesk(1.5, -1.2)" class="desk-btn text-left p-3 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition flex items-center justify-between">
                             <div>
-                                <strong class="text-white text-xs block">Fileira Frente â€¢ Esquerda</strong>
+                                <strong class="text-white text-xs block">Fileira Frente • Esquerda</strong>
                                 <span class="text-[11px] text-slate-400">PrÃ³ximo ao corredor central</span>
                             </div>
                             <span class="text-xs text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-lg">Sentar</span>
                         </button>
                         <button onclick="sitAtDesk(2.9, -1.2)" class="desk-btn text-left p-3 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition flex items-center justify-between">
                             <div>
-                                <strong class="text-white text-xs block">Fileira Frente â€¢ Direita</strong>
+                                <strong class="text-white text-xs block">Fileira Frente • Direita</strong>
                                 <span class="text-[11px] text-slate-400">PrÃ³ximo Ã  parede</span>
                             </div>
                             <span class="text-xs text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-lg">Sentar</span>
                         </button>
                         <button onclick="sitAtDesk(1.5, 1.2)" class="desk-btn text-left p-3 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition flex items-center justify-between">
                             <div>
-                                <strong class="text-white text-xs block">Fileira Meio â€¢ Esquerda</strong>
+                                <strong class="text-white text-xs block">Fileira Meio • Esquerda</strong>
                                 <span class="text-[11px] text-slate-400">Corredor central</span>
                             </div>
                             <span class="text-xs text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-lg">Sentar</span>
                         </button>
                         <button onclick="sitAtDesk(2.9, 1.2)" class="desk-btn text-left p-3 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition flex items-center justify-between">
                             <div>
-                                <strong class="text-white text-xs block">Fileira Meio â€¢ Direita</strong>
+                                <strong class="text-white text-xs block">Fileira Meio • Direita</strong>
                                 <span class="text-[11px] text-slate-400">PosiÃ§Ã£o lateral</span>
                             </div>
                             <span class="text-xs text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-lg">Sentar</span>
                         </button>
                         <button onclick="sitAtDesk(1.5, 3.6)" class="desk-btn text-left p-3 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition flex items-center justify-between">
                             <div>
-                                <strong class="text-white text-xs block">Fileira Fundo â€¢ Esquerda</strong>
+                                <strong class="text-white text-xs block">Fileira Fundo • Esquerda</strong>
                                 <span class="text-[11px] text-slate-400">Fundos / corredor</span>
                             </div>
                             <span class="text-xs text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-lg">Sentar</span>
                         </button>
                         <button onclick="sitAtDesk(2.9, 3.6)" class="desk-btn text-left p-3 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition flex items-center justify-between">
                             <div>
-                                <strong class="text-white text-xs block">Fileira Fundo â€¢ Direita</strong>
+                                <strong class="text-white text-xs block">Fileira Fundo • Direita</strong>
                                 <span class="text-[11px] text-slate-400">Fundos / parede</span>
                             </div>
                             <span class="text-xs text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-lg">Sentar</span>
@@ -370,10 +370,10 @@
                 <div class="h-4 w-px bg-zinc-700"></div>
                 <div>
                     <h1 class="text-sm font-bold text-white flex items-center gap-2">
-                        Libryon Works ? Sala de Aula 3D
+                        Libryon Works - Sala de Aula 3D
                         <span class="text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full">Ao Vivo / Meet</span>
                     </h1>
-                    <p class="text-[11px] text-zinc-400">Claudeyr Teles De Sousa ? Diretoria</p>
+                    <p class="text-[11px] text-zinc-400">Claudeyr Teles De Sousa - Diretoria</p>
                 </div>
             </div>
             <div class="flex items-center gap-3">
@@ -442,7 +442,7 @@
                     </div>
                     <div class="flex-1 flex flex-col justify-center">
                         <h3 class="text-xs font-bold text-white mb-1">Experiência Híbrida Libryon Works</h3>
-                        <p class="text-[11px] text-zinc-400 leading-relaxed">Você est? conectado na sala virtual em tempo real. Acompanhe a proje??o na lousa acima, interaja com os participantes ? esquerda ou entre no Modo Imersivo 3D para caminhar e sentar na sua cadeira da diretoria.</p>
+                        <p class="text-[11px] text-zinc-400 leading-relaxed">Você est? conectado na sala virtual em tempo real. Acompanhe a projeção na lousa acima, interaja com os participantes à esquerda ou entre no Modo Imersivo 3D para caminhar e sentar na sua cadeira da diretoria.</p>
                     </div>
                 </div>
             </div>
@@ -737,7 +737,7 @@
             boardGroup.add(frameMesh);
 
             // SuperfÃ­cie de projeÃ§Ã£o / escrita
-            // Superf?cie de proje??o / escrita (lousa usa boardTexture)
+            // Superf?cie de projeção / escrita (lousa usa boardTexture)
             const screenMat = new THREE.MeshBasicMaterial({ map: boardTexture });
             boardScreenMesh = new THREE.Mesh(new THREE.PlaneGeometry(screenW, screenH), screenMat);
             boardScreenMesh.position.z = frameDepth / 2 + 0.004;
@@ -2651,7 +2651,7 @@
                 if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
                 const k = (e.key || '').toLowerCase();
 
-                // Push-to-talk: segurar ESPA?O fala para todos
+                // Push-to-talk: segurar ESPAÇO fala para todos
                 if (e.code === 'Space') {
                     e.preventDefault();
                     if (!e.repeat) if (window.startPTT) window.startPTT();
@@ -2825,7 +2825,7 @@
                     orig.files = dt.files;
                     orig.dispatchEvent(new Event('change', { bubbles: true }));
                 } catch(err) {
-                    showToast('N?o foi poss?vel encaminhar o arquivo. Use o bot?o Subir Slide no painel Est?dio.');
+                    showToast('N?o foi poss?vel encaminhar o arquivo. Use o bot?o Subir Slide no painel Estádio.');
                 } finally {
                     e.target.value = '';
                 }
@@ -2925,7 +2925,7 @@
             window.addEventListener('pointerdown', unlockAudioOnce, {once:true});
             window.addEventListener('keydown', unlockAudioOnce, {once:true});
 
-            // --- Push-to-talk (segurar ESPA?O para falar) ---
+            // --- Push-to-talk (segurar ESPAÇO para falar) ---
             let pttActive = false;
             let pttStarting = false;
             let localMicStream = null;
@@ -3405,6 +3405,7 @@
 
 
  // touch
+
 
 
 
