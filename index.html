@@ -377,6 +377,14 @@
                 </div>
             </div>
             <div class="flex items-center gap-3">
+                <div id="meet-admin-actions" class="hidden items-center gap-2 mr-2">
+                    <button id="meet-btn-share" class="bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-sky-200 py-2 px-3 rounded-lg text-xs font-medium transition">Compartilhar Tela</button>
+                    <label class="bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 py-2 px-3 rounded-lg text-xs font-medium cursor-pointer transition">
+                        Subir Slide
+                        <input id="meet-slide-upload-input" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" class="hidden">
+                    </label>
+                    <button id="meet-btn-stop-share" class="bg-white/5 hover:bg-white/15 border border-white/10 text-slate-200 py-2 px-3 rounded-lg text-xs font-medium transition">Parar/Remover</button>
+                </div>
                 <button onclick="toggleImmersiveMode()" class="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-zinc-950 font-bold px-5 py-2 rounded-xl text-xs shadow-lg transition flex items-center gap-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                     Entrar no Modo Imersivo 3D (Q)
@@ -1387,6 +1395,137 @@
             root.scale.set(0.75, 0.78, 0.75);
             root.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=false; } });
             return root;
+        }
+
+        async function sendPresence(forced = false) {
+            if (!authReady) return;
+            const now = Date.now();
+            if (!forced && now - lastPresenceSentAt < 250) return;
+            lastPresenceSentAt = now;
+            try {
+                const body = {
+                    salaSlug: ROOM_SLUG,
+                    sessionId: currentSessionId,
+                    avatarCor: myAvatarColor,
+                    posX: player.pos.x,
+                    posY: player.pos.y,
+                    posZ: player.pos.z,
+                    yaw: player.yaw,
+                    pitch: player.pitch,
+                    sentado: isSitting,
+                    deskId: activeDeskId,
+                    acao: isSitting ? 'sit' : (player.isCrouching ? 'crouch' : 'walk')
+                };
+                const r = await apiFetch('/api/sala-aula/presence', { method: 'POST', body });
+                if (r.ok) {
+                    const data = await r.json().catch(() => null);
+                    if (data && data.sessionId) {
+                        currentSessionId = data.sessionId;
+                        localStorage.setItem('sala_session_id', currentSessionId);
+                    }
+                }
+            } catch (e) {
+                console.error('Erro ao enviar presença:', e);
+            }
+        }
+
+        async function logRoomEvent(tipo, payload = {}) {
+            if (!authReady) return;
+            try {
+                await apiFetch('/api/sala-aula/event', {
+                    method: 'POST',
+                    body: { salaSlug: ROOM_SLUG, sessionId: currentSessionId, tipoEvento: tipo, payload }
+                });
+            } catch (e) {
+                console.warn('Evento não enviado:', tipo, e);
+            }
+        }
+
+        async function postRoomState(statePatch = {}) {
+            if (!authReady || !isAdmin()) return;
+            try {
+                await apiFetch('/api/sala-aula/state', {
+                    method: 'POST',
+                    body: { salaSlug: ROOM_SLUG, ...statePatch }
+                });
+            } catch (e) {
+                console.warn('Estado da sala não enviado:', e);
+            }
+        }
+
+        let syncInterval = null;
+        let lastRoomSlideUrl = '';
+        let lastRoomBoardMode = '';
+        let lastRoomScreenShareBy = '';
+
+        function applyRoomState(rs) {
+            if (!rs) return;
+            // modo da lousa
+            if (rs.boardMode && rs.boardMode !== lastRoomBoardMode) {
+                lastRoomBoardMode = rs.boardMode;
+                if (boardMode !== rs.boardMode) {
+                    boardMode = rs.boardMode;
+                    document.querySelectorAll('.screen-mode-btn').forEach(b => {
+                        const on = b.dataset.screen === boardMode;
+                        b.classList.toggle('bg-white/15', on);
+                        b.classList.toggle('border-sky-400/60', on);
+                        b.classList.toggle('bg-white/5', !on);
+                        b.classList.toggle('border-white/10', !on);
+                    });
+                    updateBoardTexture();
+                }
+            }
+                        // slide/v?deo/compartilhamento sincronizado
+            const slideUrl = rs.slideUrl || '';
+            const isLocalLiveSharer = isScreenSharing && isLiveSharingLocal && isAdmin();
+            if (slideUrl !== lastRoomSlideUrl) {
+                if (!isLocalLiveSharer) {
+                    lastRoomSlideUrl = slideUrl;
+                    if (slideUrl) {
+                        const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(slideUrl);
+                        if (isVideo) {
+                            const v = document.getElementById('screen-share-video');
+                            if (v) {
+                                uploadedSlideImg = null;
+                                v.srcObject = null;
+                                v.crossOrigin = 'anonymous';
+                                v.muted = true;
+                                v.loop = true;
+                                v.playsInline = true;
+                                v.src = slideUrl;
+                                v.play().catch(() => {});
+                                isScreenSharing = true; // reutiliza pipeline de renderiza??o de v?deo
+                                updateBoardTexture();
+                            }
+                        } else {
+                            // Imagem/slide/frame de compartilhamento de tela
+                            const v = document.getElementById('screen-share-video');
+                            if (v && v.src && !v.srcObject) { v.pause(); v.removeAttribute('src'); v.load(); }
+                            isScreenSharing = false;
+                            const applySlideImg = (imgObj) => {
+                                uploadedSlideImg = imgObj;
+                                updateBoardTexture();
+                            };
+                            const img = new Image();
+                            img.crossOrigin = 'anonymous';
+                            img.onload = () => applySlideImg(img);
+                            img.onerror = () => {
+                                const img2 = new Image();
+                                img2.onload = () => applySlideImg(img2);
+                                img2.src = slideUrl;
+                            };
+                            img.src = slideUrl;
+                        }
+                    } else {
+                        // Limpou conte?do
+                        const v = document.getElementById('screen-share-video');
+                        if (v) { try { v.pause(); } catch(_){} v.srcObject = null; v.removeAttribute('src'); v.load(); }
+                        isScreenSharing = false;
+                        uploadedSlideImg = null;
+                        updateBoardTexture();
+                    }
+                }
+            }
         }
 
         async function sendPresence(forced = false) {
@@ -2505,6 +2644,33 @@
             if (loginBtn) loginBtn.addEventListener('click', doLogin);
             const lp = document.getElementById('login-password'); if (lp) lp.addEventListener('keydown', (e)=>{ if(e.key==='Enter') doLogin(); });
             const le = document.getElementById('login-email'); if (le) le.addEventListener('keydown', (e)=>{ if(e.key==='Enter') document.getElementById('login-password')?.focus(); });
+            // Bot?es admin no painel Meet (Q) reutilizam as a??es existentes
+            const meetShare = document.getElementById('meet-btn-share');
+            if (meetShare) meetShare.addEventListener('click', () => { const b=document.getElementById('btn-share-screen'); if (b) b.click(); });
+            const meetStop = document.getElementById('meet-btn-stop-share');
+            if (meetStop) meetStop.addEventListener('click', async () => { if(!isAdmin()){ showToast('Apenas o admin pode controlar.'); return; } try { await stopLiveScreenShare(true); uploadedSlideImg=null; isScreenSharing=false; updateBoardTexture(); showToast('Conte?do removido da lousa.'); } catch(e){ console.warn(e);} });
+            const meetUpload = document.getElementById('meet-slide-upload-input');
+            if (meetUpload) meetUpload.addEventListener('change', async (e) => {
+                // reuse existing upload handler by forwarding file to the original input flow
+                const orig = document.getElementById('slide-upload-input');
+                if (!orig) return;
+                // can't assign FileList programmatically; handle directly by cloning logic
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                // simulate by creating a DataTransfer to original input then dispatch change
+                try {
+                    const dt = new DataTransfer();
+                    dt.items.add(file);
+                    orig.files = dt.files;
+                    orig.dispatchEvent(new Event('change', { bubbles: true }));
+                } catch(err) {
+                    showToast('N?o foi poss?vel encaminhar o arquivo. Use o bot?o Subir Slide no painel Est?dio.');
+                } finally {
+                    e.target.value = '';
+                }
+            });
+            updateMeetAdminActions();
+            renderMeetParticipants();
             const drawer = document.getElementById('settings-drawer');
             const controlsWrap = document.getElementById('studio-controls');
             const gameHud = document.getElementById('game-hud');
