@@ -1370,6 +1370,21 @@
         }
         function roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
         // Robo (mesmo estilo do cenario Libryon) com cor/traco por usuario
+
+        function makeCapsuleMesh(radius, length, material) {
+            // Compat?vel com Three.js r128 (sem CapsuleGeometry)
+            const group = new THREE.Group();
+            const cyl = new THREE.CylinderGeometry(radius, radius, length, 16);
+            const mid = new THREE.Mesh(cyl, material);
+            group.add(mid);
+            const top = new THREE.Mesh(new THREE.SphereGeometry(radius, 16, 12), material);
+            top.position.y = length / 2;
+            group.add(top);
+            const bot = new THREE.Mesh(new THREE.SphereGeometry(radius, 16, 12), material);
+            bot.position.y = -length / 2;
+            group.add(bot);
+            return group;
+        }
         function buildSimpleRobot(colorHex){
             const root=new THREE.Group();
             const accent=new THREE.Color(colorHex||'#38bdf8');
@@ -1393,7 +1408,7 @@
             headPivot.add(visor);
 
             [-0.085,0.085].forEach((x)=>{
-                const eye = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.055, 4, 10), glowMat);
+                const eye = new THREE.Mesh(new THREE.CylinderGeometry(0.028,0.028,0.06,12), glowMat);
                 eye.rotation.z = Math.PI/2;
                 eye.position.set(x, 0.02, 0.30);
                 headPivot.add(eye);
@@ -1452,26 +1467,26 @@
             flameInner.rotation.x=Math.PI; // ponta para baixo
             flameInner.name='flameInner'; root.add(flameInner);
 
-            // Bra?os (alinhados e simples, descendo ao lado do corpo)
+            // Bra?os simples e alinhados (compat?vel r128)
             [-1,1].forEach((side)=>{
                 const shoulder=new THREE.Mesh(new THREE.SphereGeometry(0.072,16,14), darkMetal);
-                shoulder.position.set(side*0.33,1.10,0.01); root.add(shoulder);
+                shoulder.position.set(side*0.34,1.10,0.01); root.add(shoulder);
 
-                const upperArm=new THREE.Mesh(new THREE.CapsuleGeometry(0.050,0.20,4,10), ceramicWhite);
-                upperArm.position.set(side*0.37,0.93,0.03);
-                upperArm.rotation.z = side*0.10;
+                const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.052,0.048,0.22,12), ceramicWhite);
+                upperArm.position.set(side*0.38,0.93,0.03);
+                upperArm.rotation.z = side*0.08;
                 root.add(upperArm);
 
                 const elbow=new THREE.Mesh(new THREE.SphereGeometry(0.050,14,12), darkMetal);
-                elbow.position.set(side*0.395,0.80,0.04); root.add(elbow);
+                elbow.position.set(side*0.40,0.80,0.04); root.add(elbow);
 
-                const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(0.046,0.18,4,10), ceramicWhite);
-                forearm.position.set(side*0.405,0.67,0.06);
-                forearm.rotation.z = side*0.06;
+                const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.046,0.042,0.20,12), ceramicWhite);
+                forearm.position.set(side*0.41,0.67,0.06);
+                forearm.rotation.z = side*0.04;
                 root.add(forearm);
 
                 const hand=new THREE.Mesh(new THREE.SphereGeometry(0.052,14,12), darkMetal);
-                hand.position.set(side*0.41,0.56,0.07); root.add(hand);
+                hand.position.set(side*0.415,0.56,0.07); root.add(hand);
             });
 
             root.scale.set(0.78, 0.80, 0.78);
