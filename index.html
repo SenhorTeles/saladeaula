@@ -441,8 +441,8 @@
                         <canvas id="room-mini-canvas" class="absolute inset-0 w-full h-full object-cover pointer-events-none"></canvas>
                     </div>
                     <div class="flex-1 flex flex-col justify-center">
-                        <h3 class="text-xs font-bold text-white mb-1">Experi?ncia H?brida Libryon Works</h3>
-                        <p class="text-[11px] text-zinc-400 leading-relaxed">Voc? est? conectado na sala virtual em tempo real. Acompanhe a proje??o na lousa acima, interaja com os participantes ? esquerda ou entre no Modo Imersivo 3D para caminhar e sentar na sua cadeira da diretoria.</p>
+                        <h3 class="text-xs font-bold text-white mb-1">Experiência Híbrida Libryon Works</h3>
+                        <p class="text-[11px] text-zinc-400 leading-relaxed">Você est? conectado na sala virtual em tempo real. Acompanhe a proje??o na lousa acima, interaja com os participantes ? esquerda ou entre no Modo Imersivo 3D para caminhar e sentar na sua cadeira da diretoria.</p>
                     </div>
                 </div>
             </div>
@@ -550,7 +550,7 @@
                               }
                           }).catch(()=>{});
                     } catch(_) {}
-                    showToast('Modo Reuni?o (Meet) ativo. Pressione Q para entrar na Sala 3D.');
+                    showToast('Modo Reunião (Meet) ativo. Pressione Q para entrar na Sala 3D.');
                 } else {
                     showToast('Modo Imersivo 3D ativo. Pressione Q para voltar ao Meet.');
                 }
@@ -649,7 +649,7 @@
                 // Fundo branco base
                 ctx.fillStyle = '#FFFFFF';
                 ctx.fillRect(0, 0, w, h);
-                // Imagem padr?o na lousa quando n?o h? nada sendo exibido
+                // Imagem padr?o na lousa quando não h? nada sendo exibido
                 if (!isScreenSharing && !uploadedSlideImg && typeof defaultBoardImage !== 'undefined' && defaultBoardImage) {
                     ctx.drawImage(defaultBoardImage, 0, 0, w, h);
                 }
@@ -683,7 +683,7 @@
             boardTexture.needsUpdate = true;
 
             // Sincroniza automaticamente os monitores dos alunos:
-            // Se houver slide/v?deo/compartilhamento/modo especial, exibe a lousa; sen?o exibe a imagem padr?o.
+            // Se houver slide/v?deo/compartilhamento/modo especial, exibe a lousa; senão exibe a imagem padr?o.
             if (typeof window.updateStudentMonitorsTexture === 'function') {
                 if ((uploadedSlideImg || isScreenSharing || boardMode !== 'white') && typeof boardTexture !== 'undefined') {
                     window.updateStudentMonitorsTexture(boardTexture);
@@ -1243,9 +1243,20 @@
         // ==================== AUTH / SYNC (LIBRYON) ====================
         const API_BASE = (window.SALA_API_BASE || localStorage.getItem('sala_api_base') || ((location.hostname==='localhost'||location.hostname==='127.0.0.1') ? 'http://localhost:5000' : '')).replace(/\/$/, '');
         const ROOM_SLUG = 'biblioteca-3d';
+        const SALA_AUTH_VERSION = '2026-03-18-force-relogin-1';
         let authReady = false; let currentUser = null; let isAdminUser = false;
         // sessionStorage evita conflito quando a mesma conta abre em 2 abas/dispositivos no mesmo navegador
         let currentSessionId = sessionStorage.getItem('sala_session_id_tab') || null;
+        // Força novo login para todos quando esta versão entrar (derruba sessões antigas da sala no cliente)
+        try {
+            if (localStorage.getItem('sala_auth_version') !== SALA_AUTH_VERSION) {
+                localStorage.setItem('sala_auth_version', SALA_AUTH_VERSION);
+                localStorage.setItem('sala_force_relogin', '1');
+                localStorage.removeItem('sala_session_id');
+                sessionStorage.removeItem('sala_session_id_tab');
+                currentSessionId = null;
+            }
+        } catch(_) {}
         let lastPresenceSentAt = 0; let myAvatarColor = localStorage.getItem('sala_avatar_color') || '';
         const remoteAvatars = new Map(); let activeDeskId = '';
         const REMOTE_COLORS = ['#22d3ee','#f97316','#a78bfa','#34d399','#f43f5e','#facc15','#60a5fa','#fb7185','#4ade80','#e879f9'];
@@ -1262,12 +1273,12 @@
         function setLoginError(msg){ const el=document.getElementById('login-error'); if(!el) return; if(!msg){el.classList.add('hidden'); el.textContent=''; return;} el.textContent=msg; el.classList.remove('hidden'); }
         function applyRoleUI(){
             const admin=isAdmin();
-            const controls=document.getElementById('studio-controls'); if(controls) controls.style.display = admin ? '' : 'none';
+            const controls=document.getElementById('studio-controls'); if(controls) controls.style.display = authReady ? '' : 'none';
             const draw=document.getElementById('draw-toolbar'); if(draw && !admin) draw.classList.add('hidden');
             const badge=document.getElementById('presence-badge'); if(badge) badge.classList.toggle('hidden', !authReady);
             const hud=document.getElementById('hud-user'); if(hud) hud.classList.toggle('hidden', !authReady);
             const userLabel=document.getElementById('ui-user-label'); if(userLabel) userLabel.textContent = currentUser ? ((currentUser.nomeCompleto || currentUser.nome || currentUser.email || '') + (admin ? ' (Admin)' : '')) : '';
-            const hint=document.getElementById('mode-text'); if(hint && authReady && !admin) hint.textContent='Modo Aluno: voce pode andar, sentar e usar Q no monitor.';
+            const hint=document.getElementById('mode-text'); if(hint && authReady && !admin) hint.textContent='Modo participante: você pode andar, sentar, usar Q e compartilhar tela/slide.';
         }
         async function refreshMe(){
             try{ const r=await apiFetch('/api/auth/me',{method:'GET'}); if(!r.ok) return null; const me=await r.json().catch(()=>null); if(!me||!me.authenticated) return null; currentUser=me; isAdminUser=!!(me.tipoUser && /^(admin|administrador|diretoria)$/i.test(String(me.tipoUser))); if(!myAvatarColor){ myAvatarColor=colorFromString(me.email||me.userId||me.nomeCompleto||'u'); localStorage.setItem('sala_avatar_color', myAvatarColor);} return currentUser; } catch(e){ return null; }
@@ -1282,10 +1293,36 @@
                 const me=await refreshMe();
                 if(!me){ setLoginError('Login feito, mas a sessao nao foi confirmada neste dominio. Publique esta pagina no mesmo dominio do Libryon (ou habilite CORS/cookie cross-site) para sincronizacao completa.'); return; }
                 authReady=true; const m=document.getElementById('login-modal'); if(m) m.classList.add('hidden'); applyRoleUI(); showToast('Bem-vindo, ' + (me.nomeCompleto||me.nome||me.email) + '!'); if (typeof startRealtimeSync === 'function') startRealtimeSync();
-            } catch(e){ console.error(e); setLoginError('Erro de conexao com a API do Libryon.'); }
+            } catch(e){ console.error(e); setLoginError('Erro de conexão com a API do Libryon.'); }
             finally{ if(btn){ btn.disabled=false; btn.textContent='Entrar na sala'; } }
         }
-        async function ensureAuth(){ const me=await refreshMe(); if(me){ authReady=true; const m=document.getElementById('login-modal'); if(m) m.classList.add('hidden'); applyRoleUI(); if (typeof startRealtimeSync === 'function') startRealtimeSync(); return; } const modal=document.getElementById('login-modal'); if(modal) modal.classList.remove('hidden'); applyRoleUI(); }
+        async function ensureAuth(){
+            const forceRelogin = localStorage.getItem('sala_force_relogin') === '1';
+            if (forceRelogin) {
+                try { await apiFetch('/api/auth/logout', { method: 'POST', body: {} }); } catch(_){}
+                try {
+                    localStorage.removeItem('sala_force_relogin');
+                    localStorage.removeItem('sala_session_id');
+                    sessionStorage.removeItem('sala_session_id_tab');
+                } catch(_){}
+                authReady = false; currentUser = null; isAdminUser = false; currentSessionId = null;
+                const modal=document.getElementById('login-modal'); if(modal) modal.classList.remove('hidden');
+                applyRoleUI();
+                showToast('Atualizamos a sala. Faça login novamente para continuar.');
+                return;
+            }
+            const me=await refreshMe();
+            if(me){
+                authReady=true;
+                const m=document.getElementById('login-modal'); if(m) m.classList.add('hidden');
+                applyRoleUI();
+                if (typeof startRealtimeSync === 'function') startRealtimeSync();
+                return;
+            }
+            const modal=document.getElementById('login-modal');
+            if(modal) modal.classList.remove('hidden');
+            applyRoleUI();
+        }
         function colorFromString(str){ let h=0; const ss=String(str||''); for(let i=0;i<ss.length;i++) h=(h*31 + ss.charCodeAt(i))>>>0; return REMOTE_COLORS[h % REMOTE_COLORS.length]; }
         function makeNameSprite(name, colorHex, avatarImg){
             const group = new THREE.Group();
@@ -1370,7 +1407,7 @@
             return group;
         }
         function roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
-        // Robo (mesmo estilo do cenario Libryon) com cor/traco por usuario
+        // Robô (estilo Libryon) com cor única por usuário
 
         function makeCapsuleMesh(radius, length, material) {
             // Compat?vel com Three.js r128 (sem CapsuleGeometry)
@@ -1617,7 +1654,7 @@
         }
 
         async function postRoomState(statePatch = {}) {
-            if (!authReady || !isAdmin()) return;
+            if (!authReady) return;
             try {
                 await apiFetch('/api/sala-aula/state', {
                     method: 'POST',
@@ -1653,9 +1690,13 @@
             }
                         // slide/v?deo/compartilhamento sincronizado
             const slideUrl = rs.slideUrl || '';
-            const isLocalLiveSharer = isScreenSharing && isLiveSharingLocal && isAdmin();
+            const isLocalLiveSharer = isScreenSharing && isLiveSharingLocal;
             if (slideUrl !== lastRoomSlideUrl) {
-                if (!isLocalLiveSharer) {
+                // Se chegou um compartilhamento/slide diferente do atual, o novo compartilhamento assume (um por vez)
+                if (isLocalLiveSharer && slideUrl && slideUrl !== lastRoomSlideUrl) {
+                    try { stopLiveScreenShare(false); } catch(_) {}
+                }
+                if (!(isScreenSharing && isLiveSharingLocal && slideUrl === lastRoomSlideUrl)) {
                     lastRoomSlideUrl = slideUrl;
                     if (slideUrl) {
                         const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(slideUrl);
@@ -1693,7 +1734,7 @@
                             img.src = slideUrl;
                         }
                     } else {
-                        // Limpou conte?do
+                        // Limpou conteúdo
                         const v = document.getElementById('screen-share-video');
                         if (v) { try { v.pause(); } catch(_){} v.srcObject = null; v.removeAttribute('src'); v.load(); }
                         isScreenSharing = false;
@@ -1958,14 +1999,14 @@
         defImg.onload = () => {
             defCtx.drawImage(defImg, 0, 0, 1024, 640);
             defaultMonitorTexture.needsUpdate = true;
-            // S? aplica nos monitores se n?o houver conte?do ativo na lousa
+            // S? aplica nos monitores se não houver conteúdo ativo na lousa
             if (!uploadedSlideImg && !isScreenSharing && typeof window.updateStudentMonitorsTexture === 'function') {
                 window.updateStudentMonitorsTexture(defaultMonitorTexture);
             }
         };
         defImg.src = defaultMonitorImgUrl;
 
-        // Imagem padr?o da LOSA quando n?o h? nada sendo exibido
+        // Imagem padr?o da LOSA quando não h? nada sendo exibido
         let defaultBoardImage = null;
         const defaultBoardImgUrl = 'https://objectstorage.sa-saopaulo-1.oraclecloud.com/n/ax6fsbxu49eg/b/S3-Produtos/o/comprovantes/1797599122811_Gemini_Generated_Image_mywlumywlumywlum.jpeg';
         const defBoardImg = new Image();
@@ -2322,7 +2363,7 @@
             const dm=document.getElementById('desk-select-modal'); if(dm) dm.classList.add('hidden');
             const seatPrompt=document.getElementById('seat-prompt'); if(seatPrompt) seatPrompt.classList.add('hidden');
             const sh=document.getElementById('sitting-hud'); if(sh) sh.classList.remove('hidden');
-            showToast('Voce sentou na mesa escolhida!'); if (typeof sendPresence === 'function') sendPresence(true); if (typeof logRoomEvent === 'function') logRoomEvent('sit', { deskId: activeDeskId, x, z });
+            showToast('Você sentou na mesa escolhida!'); if (typeof sendPresence === 'function') sendPresence(true); if (typeof logRoomEvent === 'function') logRoomEvent('sit', { deskId: activeDeskId, x, z });
         }
         function standUp() {
             if (!isSitting) return;
@@ -2336,7 +2377,7 @@
             player.pitch = 0.02;
             const sh = document.getElementById('sitting-hud');
             if (sh) sh.classList.add('hidden');
-            showToast('Voc? levantou da cadeira.');
+            showToast('Você levantou da cadeira.');
             sendPresence(true);
         }
 
@@ -2519,7 +2560,7 @@
                     const hit = getBoardHitUV(e.clientX, e.clientY);
                     if (hit) {
                         e.preventDefault();
-                        if (!isAdmin()) { showToast('Apenas o admin pode desenhar na lousa.'); return; }
+                        if (!authReady) { showToast('Faça login para usar a lousa.'); return; }
                         isDrawing = true;
                         lastDrawUV = hit;
                         boardDrawCtx.fillStyle = drawColor;
@@ -2556,7 +2597,7 @@
                     const hit = getBoardHitUV(t.clientX, t.clientY);
                     if (hit) {
                         e.preventDefault();
-                        if (!isAdmin()) { showToast('Apenas o admin pode desenhar na lousa.'); return; }
+                        if (!authReady) { showToast('Faça login para usar a lousa.'); return; }
                         isDrawing = true;
                         lastDrawUV = hit;
                         boardDrawCtx.fillStyle = drawColor;
@@ -2669,7 +2710,7 @@
             });
 
             document.getElementById('clear-draw-btn').addEventListener('click', () => {
-                if(!isAdmin()){ showToast('Apenas o admin pode limpar a lousa.'); return; }
+                if(!authReady){ showToast('Faça login.'); return; }
                 if (boardDrawCtx) {
                     boardDrawCtx.clearRect(0, 0, BOARD_TEX_W, BOARD_TEX_H);
                     updateBoardTexture();
@@ -2701,7 +2742,7 @@
             if (typeof currentUser !== 'undefined' && currentUser) {
                 const myEmail = String(currentUser.email || '').toLowerCase();
                 const hasMe = users.some(u => String(u.email||'').toLowerCase() === myEmail);
-                if (!hasMe) users.unshift({ nome: currentUser.nomeCompleto || currentUser.email, email: currentUser.email, avatarImg: currentUser.img || currentUser.fotoPerfil || '', tipoUser: currentUser.tipoUser || 'Usu?rio' });
+                if (!hasMe) users.unshift({ nome: currentUser.nomeCompleto || currentUser.email, email: currentUser.email, avatarImg: currentUser.img || currentUser.fotoPerfil || '', tipoUser: currentUser.tipoUser || 'Usuário' });
             }
             const presenceCountText = (document.getElementById('presence-count')?.textContent || '').trim();
             const presenceNum = parseInt(presenceCountText, 10);
@@ -2709,7 +2750,7 @@
             if (count) count.textContent = displayCount + ' online';
             list.innerHTML = '';
             users.forEach(u => {
-                const name = String(u.nome || u.email || 'Usu?rio');
+                const name = String(u.nome || u.email || 'Usuário');
                 const email = String(u.email || '').toLowerCase();
                 const isMe = currentUser && String(currentUser.email||'').toLowerCase() === email;
                 const initial = (name.trim().charAt(0) || 'U').toUpperCase();
@@ -2734,7 +2775,7 @@
                 const meta = document.createElement('div');
                 const nameEl = document.createElement('p');
                 nameEl.className = 'text-xs font-semibold text-white';
-                nameEl.textContent = name + (isMe ? ' (Voc?)' : '');
+                nameEl.textContent = name + (isMe ? ' (Você)' : '');
                 const roleEl = document.createElement('p');
                 roleEl.className = 'text-[10px] text-emerald-400';
                 roleEl.textContent = role + ' ? Conectado';
@@ -2764,11 +2805,11 @@
             if (loginBtn) loginBtn.addEventListener('click', doLogin);
             const lp = document.getElementById('login-password'); if (lp) lp.addEventListener('keydown', (e)=>{ if(e.key==='Enter') doLogin(); });
             const le = document.getElementById('login-email'); if (le) le.addEventListener('keydown', (e)=>{ if(e.key==='Enter') document.getElementById('login-password')?.focus(); });
-            // Bot?es admin no painel Meet (Q) reutilizam as a??es existentes
+            // Bot?es admin no painel Meet (Q) reutilizam as ações existentes
             const meetShare = document.getElementById('meet-btn-share');
             if (meetShare) meetShare.addEventListener('click', () => { const b=document.getElementById('btn-share-screen'); if (b) b.click(); });
             const meetStop = document.getElementById('meet-btn-stop-share');
-            if (meetStop) meetStop.addEventListener('click', async () => { if(!isAdmin()){ showToast('Apenas o admin pode controlar.'); return; } try { await stopLiveScreenShare(true); uploadedSlideImg=null; isScreenSharing=false; updateBoardTexture(); showToast('Conte?do removido da lousa.'); } catch(e){ console.warn(e);} });
+            if (meetStop) meetStop.addEventListener('click', async () => {  try { await stopLiveScreenShare(true); uploadedSlideImg=null; isScreenSharing=false; updateBoardTexture(); showToast('Conteúdo removido da lousa.'); } catch(e){ console.warn(e);} });
             const meetUpload = document.getElementById('meet-slide-upload-input');
             if (meetUpload) meetUpload.addEventListener('change', async (e) => {
                 // reuse existing upload handler by forwarding file to the original input flow
@@ -2842,7 +2883,7 @@
 
         document.querySelectorAll('.screen-mode-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
-                    if(!isAdmin()){ showToast('Apenas o admin pode controlar a lousa.'); return; }
+                    
                     boardMode = btn.dataset.screen;
                     uploadedSlideImg = null;
                     lastRoomSlideUrl = '';
@@ -2905,10 +2946,10 @@
                 return (lastKnownUsers||[]).filter(u => {
                     const sid = String(u.sessionId || '');
                     const em = (u.email||'').toLowerCase();
-                    // Se sabemos nosso sessionId, filtra s? a pr?pria sess?o (permite mesma conta em outro dispositivo)
+                    // Se sabemos nosso sessionId, filtra s? a pr?pria sessão (permite mesma conta em outro dispositivo)
                     if (mySession && sid) return sid !== mySession;
-                    // Sem sessionId local: n?o filtrar por e-mail (pode ser mesma conta em outro dispositivo)
-                    // S? evita auto-conex?o quando n?o h? sessionId em nenhum lado e ? o ?nico registro daquele e-mail
+                    // Sem sessionId local: não filtrar por e-mail (pode ser mesma conta em outro dispositivo)
+                    // S? evita auto-conex?o quando não h? sessionId em nenhum lado e ? o ?nico registro daquele e-mail
                     if (!mySession && sid) return true;
                     if (!mySession && !sid && myEmail && em === myEmail) {
                         const sameEmailCount = (lastKnownUsers||[]).filter(x => (x.email||'').toLowerCase()===myEmail).length;
@@ -2950,7 +2991,7 @@
                 pttStarting = true;
                 showToast('Ativando microfone...');
                 try { if (!currentSessionId) { await sendPresence(true); } } catch(e) {}
-                // garante lista de usuarios atualizada antes de conectar
+                // garante lista de usuários atualizada antes de conectar
                 try {
                     const rr = await apiFetch('/api/sala-aula/state?salaSlug=' + encodeURIComponent(ROOM_SLUG), { method:'GET' });
                     if (rr.ok) {
@@ -2978,7 +3019,7 @@
                     closePttPeers();
                     const others = getOtherUsers();
                     console.log('[PTT] start', { mySession: String(currentSessionId||localStorage.getItem('sala_session_id')||''), myEmail: (currentUser&&currentUser.email)||'', users: (lastKnownUsers||[]).map(u=>({email:u.email, sessionId:u.sessionId})), others: others.map(o=>({email:o.email, sessionId:o.sessionId})) });
-                    if (!others.length) { showToast('Ningu?m online para ouvir agora (outro usu?rio/sess?o precisa estar logado na sala).'); }
+                    if (!others.length) { showToast('Ninguém online para ouvir agora (outro usuário/sessão precisa estar logado na sala).'); }
                     else { showToast('Microfone ativo. Falando para ' + others.length + ' pessoa(s)...'); }
                     for (const u of others) {
                         const email = (u.email||'').toLowerCase();
@@ -3112,7 +3153,7 @@
                 videoEl.removeAttribute('src');
                 videoEl.load();
                 updateBoardTexture();
-                if (broadcast && isAdmin()) {
+                if (broadcast && authReady) {
                     try { await postRoomState({ boardMode: boardMode || 'white', slideUrl: '', slideNome: '', screenShareAtivo: false }); } catch(_) {}
                 }
             }
@@ -3156,7 +3197,7 @@
             }
 
             document.getElementById('btn-share-screen').addEventListener('click', async () => {
-                if(!isAdmin()){ showToast('Apenas o admin pode compartilhar tela.'); return; }
+                
                 try {
                     if (!window.isSecureContext) {
                         showToast('Compartilhamento de tela requer HTTPS. Abra a sala em HTTPS.');
@@ -3199,7 +3240,7 @@
 
             // Upload de Imagem/Slide/Vídeo local para a Lousa 3D
             document.getElementById('slide-upload-input').addEventListener('change', async (e) => {
-                if(!isAdmin()){ showToast('Apenas o admin pode enviar conteúdo.'); e.target.value=''; return; }
+                if(!authReady){ showToast('Faça login para enviar conteúdo.'); e.target.value=''; return; }
                 const file = e.target.files[0];
                 if (!file) { e.target.value = ''; return; }
                 const localUrl = URL.createObjectURL(file);
@@ -3331,22 +3372,29 @@
     </script>
 
     <!-- LOGIN LIBRYON -->
-    <div id="login-modal" class="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm">
-      <div class="bg-white rounded-2xl shadow-2xl w-[92vw] max-w-md p-6 border border-slate-200">
-        <div class="flex items-center gap-3 mb-4">
-          <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center"><i class="fas fa-chalkboard-user"></i></div>
-          <div>
-            <h2 class="text-lg font-bold text-slate-800">Entrar na Sala de Aula</h2>
-            <p class="text-xs text-slate-500">Use sua conta Libryon (mesmo login do sistema)</p>
+    <div id="login-modal" class="fixed inset-0 z-[120] flex items-center justify-center bg-[#0b1220]/85 backdrop-blur-md p-4">
+      <div class="w-[94vw] max-w-md rounded-3xl border border-white/10 bg-gradient-to-b from-slate-900 to-slate-950 shadow-2xl overflow-hidden">
+        <div class="px-6 pt-6 pb-4 border-b border-white/10 bg-white/5">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-amber-400/15 text-amber-300 border border-amber-300/20 flex items-center justify-center text-xl">
+              <i class="fas fa-chalkboard-user"></i>
+            </div>
+            <div>
+              <p class="text-[11px] uppercase tracking-[0.18em] text-amber-200/80 font-semibold">Libryon Works</p>
+              <h2 class="text-xl font-bold text-white leading-tight">Entrar na Sala de Aula 3D</h2>
+              <p class="text-xs text-slate-300 mt-0.5">Use sua conta Libryon (mesmo login do sistema)</p>
+            </div>
           </div>
         </div>
-        <label class="text-xs font-semibold text-slate-600">E-mail</label>
-        <input id="login-email" type="email" autocomplete="username" class="mt-1 mb-3 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" placeholder="voce@exemplo.com">
-        <label class="text-xs font-semibold text-slate-600">Senha</label>
-        <input id="login-password" type="password" autocomplete="current-password" class="mt-1 mb-2 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" placeholder="Sua senha">
-        <div id="login-error" class="hidden mb-3 text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2"></div>
-        <button id="login-submit-btn" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-semibold py-2.5 rounded-lg transition">Entrar na sala</button>
-        <p class="mt-3 text-[11px] text-slate-500 leading-relaxed">Admin: controla lousa/compartilhamento. Alunos: podem andar, sentar e usar <b>Q</b> para minimizar/expandir o monitor.</p>
+        <div class="px-6 py-5">
+          <label class="block text-xs font-semibold text-slate-200 mb-1.5">E-mail</label>
+          <input id="login-email" type="email" autocomplete="username" class="mb-3 w-full px-4 py-3 rounded-xl border border-white/10 bg-white/10 text-white placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/70 focus:border-amber-300/40" placeholder="voce@exemplo.com">
+          <label class="block text-xs font-semibold text-slate-200 mb-1.5">Senha</label>
+          <input id="login-password" type="password" autocomplete="current-password" class="mb-3 w-full px-4 py-3 rounded-xl border border-white/10 bg-white/10 text-white placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/70 focus:border-amber-300/40" placeholder="Sua senha">
+          <div id="login-error" class="hidden mb-3 text-xs text-red-200 bg-red-500/10 border border-red-400/20 rounded-xl px-3 py-2.5"></div>
+          <button id="login-submit-btn" class="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold py-3 rounded-xl transition shadow-lg shadow-amber-900/20">Entrar na sala</button>
+          <p class="mt-4 text-[11px] text-slate-400 leading-relaxed text-center">Todos podem compartilhar tela. Use <b class="text-slate-200">Q</b> para alternar entre Meet e Sala 3D.</p>
+        </div>
       </div>
     </div>
     <div id="hud-user" class="hidden fixed top-4 right-4 z-[90] pointer-events-none">
@@ -3357,3 +3405,14 @@
 
 
  // touch
+
+
+
+
+
+
+
+
+
+
+
