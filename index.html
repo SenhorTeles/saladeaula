@@ -1244,7 +1244,8 @@
         const API_BASE = (window.SALA_API_BASE || localStorage.getItem('sala_api_base') || ((location.hostname==='localhost'||location.hostname==='127.0.0.1') ? 'http://localhost:5000' : '')).replace(/\/$/, '');
         const ROOM_SLUG = 'biblioteca-3d';
         let authReady = false; let currentUser = null; let isAdminUser = false;
-        let currentSessionId = localStorage.getItem('sala_session_id') || null;
+        // sessionStorage evita conflito quando a mesma conta abre em 2 abas/dispositivos no mesmo navegador
+        let currentSessionId = sessionStorage.getItem('sala_session_id_tab') || null;
         let lastPresenceSentAt = 0; let myAvatarColor = localStorage.getItem('sala_avatar_color') || '';
         const remoteAvatars = new Map(); let activeDeskId = '';
         const REMOTE_COLORS = ['#22d3ee','#f97316','#a78bfa','#34d399','#f43f5e','#facc15','#60a5fa','#fb7185','#4ade80','#e879f9'];
@@ -1595,7 +1596,7 @@
                     const data = await r.json().catch(() => null);
                     if (data && data.sessionId) {
                         currentSessionId = data.sessionId;
-                        localStorage.setItem('sala_session_id', currentSessionId);
+                        localStorage.setItem('sala_session_id', currentSessionId); try{ sessionStorage.setItem('sala_session_id_tab', currentSessionId); }catch(_){}
                     }
                 }
             } catch (e) {
