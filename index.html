@@ -537,9 +537,13 @@
                 ctx.fillStyle = g;
                 ctx.fillRect(0, 0, w, h);
             } else {
-                // Branco limpo para maior nitidez/cores fiéis (igual referência visual)
+                // Fundo branco base
                 ctx.fillStyle = '#FFFFFF';
                 ctx.fillRect(0, 0, w, h);
+                // Imagem padr?o na lousa quando n?o h? nada sendo exibido
+                if (!isScreenSharing && !uploadedSlideImg && typeof defaultBoardImage !== 'undefined' && defaultBoardImage) {
+                    ctx.drawImage(defaultBoardImage, 0, 0, w, h);
+                }
             }
 
             const videoEl = document.getElementById('screen-share-video');
@@ -614,6 +618,7 @@
             boardGroup.add(frameMesh);
 
             // SuperfÃ­cie de projeÃ§Ã£o / escrita
+            // Superf?cie de proje??o / escrita (lousa usa boardTexture)
             const screenMat = new THREE.MeshBasicMaterial({ map: boardTexture });
             boardScreenMesh = new THREE.Mesh(new THREE.PlaneGeometry(screenW, screenH), screenMat);
             boardScreenMesh.position.z = frameDepth / 2 + 0.004;
@@ -1000,7 +1005,10 @@
             casing.position.set(0, screenH / 2, 0);
             screenGroup.add(casing);
 
-            const screenMat = new THREE.MeshBasicMaterial({ map: boardTexture });
+            // Tela do PC do aluno: mostra imagem padr?o (comprovante) at? receber slide/v?deo/compartilhamento
+            const monitorTex = (typeof defaultMonitorTexture !== 'undefined' && defaultMonitorTexture) ? defaultMonitorTexture : boardTexture;
+            const screenMat = new THREE.MeshBasicMaterial({ map: monitorTex });
+            if (typeof studentMonitorMaterials !== 'undefined') studentMonitorMaterials.push(screenMat);
             const screen = new THREE.Mesh(new THREE.PlaneGeometry(screenW - 0.05, screenH - 0.05), screenMat);
             screen.position.set(0, screenH / 2, screenD / 2 + 0.002);
             screenGroup.add(screen);
@@ -1371,6 +1379,9 @@
                 if (!isMyOwnJustUploaded) {
                     lastRoomSlideUrl = slideUrl;
                     if (slideUrl) {
+                        if (typeof window.updateStudentMonitorsTexture === 'function' && typeof boardTexture !== 'undefined' && boardTexture) {
+                            window.updateStudentMonitorsTexture(boardTexture);
+                        }
                         if (!isScreenSharing) {
                             const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(slideUrl);
                             if (isVideo) {
@@ -1624,6 +1635,46 @@
             });
         }
         // ==================== /AUTH / SYNC ====================
+        // Textura padr?o inicial para os monitores dos PCs (comprovante solicitado)
+        let defaultMonitorTexture = null;
+        let studentMonitorMaterials = [];
+        window.updateStudentMonitorsTexture = function(newTex) {
+            studentMonitorMaterials.forEach(mat => {
+                mat.map = newTex;
+                mat.needsUpdate = true;
+            });
+        };
+        const defaultMonitorImgUrl = 'https://objectstorage.sa-saopaulo-1.oraclecloud.com/n/ax6fsbxu49eg/b/S3-Produtos/o/comprovantes/1797598888062_668648.webp';
+        const defaultMonitorCanvas = document.createElement('canvas');
+        defaultMonitorCanvas.width = 1024; defaultMonitorCanvas.height = 640;
+        const defCtx = defaultMonitorCanvas.getContext('2d');
+        defCtx.fillStyle = '#111827';
+        defCtx.fillRect(0, 0, 1024, 640);
+        defaultMonitorTexture = new THREE.CanvasTexture(defaultMonitorCanvas);
+
+        const defImg = new Image();
+        defImg.crossOrigin = 'anonymous';
+        defImg.onload = () => {
+            defCtx.drawImage(defImg, 0, 0, 1024, 640);
+            defaultMonitorTexture.needsUpdate = true;
+            // S? aplica nos monitores se n?o houver conte?do ativo na lousa
+            if (!uploadedSlideImg && !isScreenSharing && typeof window.updateStudentMonitorsTexture === 'function') {
+                window.updateStudentMonitorsTexture(defaultMonitorTexture);
+            }
+        };
+        defImg.src = defaultMonitorImgUrl;
+
+        // Imagem padr?o da LOSA quando n?o h? nada sendo exibido
+        let defaultBoardImage = null;
+        const defaultBoardImgUrl = 'https://objectstorage.sa-saopaulo-1.oraclecloud.com/n/ax6fsbxu49eg/b/S3-Produtos/o/comprovantes/1797599122811_Gemini_Generated_Image_mywlumywlumywlum.jpeg';
+        const defBoardImg = new Image();
+        defBoardImg.crossOrigin = 'anonymous';
+        defBoardImg.onload = () => {
+            defaultBoardImage = defBoardImg;
+            if (typeof updateBoardTexture === 'function') updateBoardTexture();
+        };
+        defBoardImg.src = defaultBoardImgUrl;
+
         function initThreeScene() {
             const canvas = document.getElementById('bg-canvas');
             clock = new THREE.Clock();
@@ -2360,6 +2411,9 @@
                     uploadedSlideImg = null;
                     lastRoomSlideUrl = '';
                     isScreenSharing = false;
+                    if (typeof window.updateStudentMonitorsTexture === 'function' && typeof defaultMonitorTexture !== 'undefined' && defaultMonitorTexture) {
+                        window.updateStudentMonitorsTexture(defaultMonitorTexture);
+                    }
                     if (videoEl.srcObject) {
                         videoEl.srcObject.getTracks().forEach(tr => tr.stop());
                         videoEl.srcObject = null;
@@ -2690,6 +2744,9 @@
                     lastRoomSlideUrl = '';
                     isScreenSharing = true;
                     isLiveSharingLocal = true;
+                    if (typeof window.updateStudentMonitorsTexture === 'function' && typeof boardTexture !== 'undefined') {
+                        window.updateStudentMonitorsTexture(boardTexture);
+                    }
                     updateBoardTexture();
                     showToast('Transmitindo sua tela ao vivo para a sala...');
                     // envia frames periodicamente para os outros (usa pipeline de slide/sync já existente)
