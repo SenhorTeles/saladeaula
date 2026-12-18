@@ -657,6 +657,16 @@
             ctx.restore();
 
             boardTexture.needsUpdate = true;
+
+            // Sincroniza automaticamente os monitores dos alunos:
+            // Se houver slide/v?deo/compartilhamento/modo especial, exibe a lousa; sen?o exibe a imagem padr?o.
+            if (typeof window.updateStudentMonitorsTexture === 'function') {
+                if ((uploadedSlideImg || isScreenSharing || boardMode !== 'white') && typeof boardTexture !== 'undefined') {
+                    window.updateStudentMonitorsTexture(boardTexture);
+                } else if (typeof defaultMonitorTexture !== 'undefined' && defaultMonitorTexture) {
+                    window.updateStudentMonitorsTexture(defaultMonitorTexture);
+                }
+            }
         }
 
         /**
