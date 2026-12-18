@@ -1730,14 +1730,15 @@
             const backMat = new THREE.MeshStandardMaterial({ color: 0x120a06, roughness: 0.95 });
             const trimMat = darkWoodMat;
 
-            const frontShelfLeft = createBookshelf(woodMat, darkWoodMat, backMat, trimMat, 1.6, ROOM.height, 0.45, 6);
+            // Estantes apoiadas no ch?o e com altura proporcional (ex: 2.30m, perfeito para a escala da sala)
+            const frontShelfLeft = createBookshelf(woodMat, darkWoodMat, backMat, trimMat, 1.5, 2.30, 0.45, 5);
             frontShelfLeft.rotation.y = Math.PI / 2;
-            frontShelfLeft.position.set(-ROOM.width / 2 + 0.23, ROOM.height / 2, -ROOM.depth / 2 + 1.2);
+            frontShelfLeft.position.set(-ROOM.width / 2 + 0.23, 0, -ROOM.depth / 2 + 1.2);
             scene.add(frontShelfLeft);
 
-            const frontShelfRight = createBookshelf(woodMat, darkWoodMat, backMat, trimMat, 1.6, ROOM.height, 0.45, 6);
+            const frontShelfRight = createBookshelf(woodMat, darkWoodMat, backMat, trimMat, 1.5, 2.30, 0.45, 5);
             frontShelfRight.rotation.y = -Math.PI / 2;
-            frontShelfRight.position.set(ROOM.width / 2 - 0.23, ROOM.height / 2, -ROOM.depth / 2 + 1.2);
+            frontShelfRight.position.set(ROOM.width / 2 - 0.23, 0, -ROOM.depth / 2 + 1.2);
             scene.add(frontShelfRight);
 
             // Mesa do professor no lado esquerdo da frente
