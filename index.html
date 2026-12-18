@@ -1957,9 +1957,10 @@
                 camera.position.copy(player.pos);
                 camera.rotation.y = player.yaw;
                 camera.rotation.x = player.pitch;
+                camera.rotation.z += (0 - camera.rotation.z) * Math.min(1, dt * 8);
                 return;
-            if (!authReady) { camera.position.copy(player.pos); camera.rotation.order='YXZ'; camera.rotation.y = player.yaw; camera.rotation.x = player.pitch; return; }
             }
+            if (!authReady) { camera.position.copy(player.pos); camera.rotation.order='YXZ'; camera.rotation.y = player.yaw; camera.rotation.x = player.pitch; camera.rotation.z += (0 - camera.rotation.z) * Math.min(1, dt * 8); return; }
 
             // DireÃ§Ãµes horizontais baseadas no yaw atual da cÃ¢mera
             const forwardX = -Math.sin(player.yaw);
@@ -1999,17 +2000,18 @@
             const targetEye = player.isCrouching ? player.crouchHeight : player.standHeight;
             player.eyeHeight += (targetEye - player.eyeHeight) * Math.min(1, dt * 10);
 
-            // Head-bobbing discreto ao caminhar
+            // Sem anima??o de "passo" em primeira pessoa (rob? flutuante).
+            // Pequeno tilt de c?mera na dire??o do movimento para dar sensa??o de flutua??o.
             const horizSpeed = Math.hypot(player.vel.x, player.vel.z);
-            let bobOffset = 0;
-            if (horizSpeed > 0.15) {
-                player.bobTimer += dt * (player.isCrouching ? 6.5 : 9.0);
-                bobOffset = Math.sin(player.bobTimer) * 0.028 * Math.min(1, horizSpeed / moveSpeed);
-            }
-
-            camera.position.set(player.pos.x, player.eyeHeight + bobOffset, player.pos.z);
+            const speedFactor = Math.min(1, horizSpeed / Math.max(0.001, moveSpeed));
+            const forwardInput = (player.keys.forward ? 1 : 0) - (player.keys.backward ? 1 : 0);
+            const sideInput = (player.keys.right ? 1 : 0) - (player.keys.left ? 1 : 0);
+            const targetRoll = -sideInput * 0.035 * speedFactor;
+            const targetPitchNudge = -forwardInput * 0.012 * speedFactor;
+            camera.rotation.z += (targetRoll - camera.rotation.z) * Math.min(1, dt * 6);
+            camera.position.set(player.pos.x, player.eyeHeight, player.pos.z);
             camera.rotation.y = player.yaw;
-            camera.rotation.x = player.pitch;
+            camera.rotation.x = player.pitch + targetPitchNudge;
         }
 
         function openDeskModal(){ if (!authReady) { const lm=document.getElementById('login-modal'); if(lm) lm.classList.remove('hidden'); return; } const modal = document.getElementById('desk-select-modal'); if (modal) modal.classList.remove('hidden'); }
