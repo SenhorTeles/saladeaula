@@ -1265,6 +1265,7 @@
             }
         } catch(_) {}
         let lastPresenceSentAt = 0; let myAvatarColor = localStorage.getItem('sala_avatar_color') || '';
+        let lastPresencePos = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, sitting: false };
         const remoteAvatars = new Map(); let activeDeskId = '';
         const REMOTE_COLORS = ['#22d3ee','#f97316','#a78bfa','#34d399','#f43f5e','#facc15','#60a5fa','#fb7185','#4ade80','#e879f9'];
         function isAdmin() { return !!isAdminUser; }
@@ -1619,8 +1620,20 @@
         async function sendPresence(forced = false) {
             if (!authReady) return;
             const now = Date.now();
-            if (!forced && now - lastPresenceSentAt < 250) return;
+            const minMs = forced ? 0 : 120;
+            if (now - lastPresenceSentAt < minMs) return;
+
+            const moved =
+                Math.abs((player.pos.x || 0) - (lastPresencePos.x || 0)) > 0.01 ||
+                Math.abs((player.pos.y || 0) - (lastPresencePos.y || 0)) > 0.01 ||
+                Math.abs((player.pos.z || 0) - (lastPresencePos.z || 0)) > 0.01 ||
+                Math.abs((player.yaw || 0) - (lastPresencePos.yaw || 0)) > 0.01 ||
+                Math.abs((player.pitch || 0) - (lastPresencePos.pitch || 0)) > 0.01 ||
+                (!!isSitting !== !!lastPresencePos.sitting);
+
+            if (!forced && !moved) return;
             lastPresenceSentAt = now;
+            lastPresencePos = { x: player.pos.x, y: player.pos.y, z: player.pos.z, yaw: player.yaw, pitch: player.pitch, sitting: !!isSitting };
             try {
                 const body = {
                     salaSlug: ROOM_SLUG,
@@ -1803,16 +1816,18 @@
             const activeIds = new Set();
             const now = performance.now();
             users.forEach(u => {
-                const uid = String(u.sessionId || u.email || Math.random().toString(36).slice(2));
-                // Filtrar apenas a si mesmo (mesma sessão). Não filtrar por e-mail para permitir
-                // dois dispositivos/abas da mesma conta (útil para testes).
-                const mySession = String(currentSessionId || localStorage.getItem("sala_session_id") || "");
-                // Se o sessionId bater, ou se nao temos sessionId mas o email bater com o usuário logado, ignoramos a nos mesmos
                 const myEmail = (currentUser && (currentUser.email||'').toLowerCase()) || '';
                 const uEmail = (u.email||'').toLowerCase();
-                if (mySession && uid === mySession) return;
-                if (!mySession && currentSessionId && uid === String(currentSessionId)) return;
-                if (!mySession && myEmail && uEmail && myEmail === uEmail) return;
+                const uSession = String(u.sessionId || '');
+                const mySession = String(currentSessionId || sessionStorage.getItem('sala_session_id_tab') || localStorage.getItem("sala_session_id") || "");
+
+                // Identidade estável para evitar "boneco fantasma" piscando quando sessionId muda
+                const uid = (uEmail ? ('email:' + uEmail) : (uSession ? ('sess:' + uSession) : ('rand:' + Math.random().toString(36).slice(2))));
+
+                // Não renderizar a si mesmo
+                if (mySession && uSession && uSession === mySession) return;
+                if (myEmail && uEmail && myEmail === uEmail) return;
+
                 activeIds.add(uid);
 
                 const baseY = 0;
@@ -1929,17 +1944,17 @@
                             renderPos.addScaledVector(entry.vel, extraSec);
                         }
                         // amortecimento bem suave para não travar bruscamente
-                        const damp = Math.max(0, 1 - dt * 1.2);
+                        const damp = Math.max(0, 1 - dt * 2.5);
                         entry.vel.multiplyScalar(damp);
                     } else {
                         // durante interpolação mantém parte da inércia para fluidez
-                        renderPos.addScaledVector(entry.vel, Math.min(0.06, (1 - t) * dt * 0.5));
-                        entry.vel.multiplyScalar(Math.max(0, 1 - dt * 0.5));
+                        renderPos.addScaledVector(entry.vel, Math.min(0.04, (1 - t) * dt * 0.35));
+                        entry.vel.multiplyScalar(Math.max(0, 1 - dt * 0.8));
                     }
                 }
 
                 // Suaviza visualmente para evitar micro-solavancos ao chegar snapshot novo
-                const smooth = 1 - Math.exp(-dt * 12);
+                const smooth = 1 - Math.exp(-dt * 10);
                 entry.group.position.lerp(renderPos, smooth);
 
                 const yaw = entry.prevYaw + normalizeAngle(entry.targetYaw - entry.prevYaw) * Math.min(1, t);
@@ -3423,6 +3438,9 @@
 
 
  // touch
+
+
+
 
 
 
