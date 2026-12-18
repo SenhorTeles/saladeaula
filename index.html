@@ -1748,7 +1748,8 @@
                 const uid = String(u.sessionId || u.email || Math.random().toString(36).slice(2));
                 // Filtrar apenas a si mesmo (mesma sessão). Não filtrar por e-mail para permitir
                 // dois dispositivos/abas da mesma conta (útil para testes).
-                if (currentSessionId && uid === String(currentSessionId)) return;
+                const mySession = String(currentSessionId || localStorage.getItem("sala_session_id") || "");
+                if (mySession && uid === mySession) return;
                 activeIds.add(uid);
 
                 const baseY = 0;
