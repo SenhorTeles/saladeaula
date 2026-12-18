@@ -2209,8 +2209,9 @@
                         miniCanvas.height = miniCanvas.clientHeight || 120;
                     }
                     const mCtx = miniCanvas.getContext('2d');
-                    if (mCtx && canvas) {
-                        mCtx.drawImage(canvas, 0, 0, miniCanvas.width, miniCanvas.height);
+                    const bgCanvasEl = document.getElementById('bg-canvas');
+                    if (mCtx && bgCanvasEl) {
+                        mCtx.drawImage(bgCanvasEl, 0, 0, miniCanvas.width, miniCanvas.height);
                     }
                 }
             }
