@@ -534,9 +534,25 @@
                     if (document.pointerLockElement) document.exitPointerLock();
                     isPointerLocked = false;
                     isDraggingCamera = false;
-                    showToast('Painel Meet aberto.');
+                    if (typeof renderMeetParticipants === 'function') renderMeetParticipants();
+                    if (typeof updateMeetAdminActions === 'function') updateMeetAdminActions();
+                    // for?a atualiza??o de presen?a/estado para preencher lista
+                    try { if (typeof sendPresence === 'function') sendPresence(true); } catch(_) {}
+                    try {
+                        fetch('/api/sala-aula/state?salaSlug=' + encodeURIComponent(ROOM_SLUG), { credentials: 'include' })
+                          .then(r => r.ok ? r.json() : null)
+                          .then(data => {
+                              if (data && Array.isArray(data.users)) {
+                                  const seen = new Set();
+                                  lastKnownUsers = data.users.filter(u => { const id = String(u.sessionId||u.email||''); if(!id || seen.has(id)) return false; seen.add(id); return true; });
+                                  renderMeetParticipants();
+                                  const countEl = document.getElementById('presence-count'); if (countEl) countEl.textContent = lastKnownUsers.length + ' online';
+                              }
+                          }).catch(()=>{});
+                    } catch(_) {}
+                    showToast('Modo Reuni?o (Meet) ativo. Pressione Q para entrar na Sala 3D.');
                 } else {
-                    showToast('Modo Imersivo 3D ativado!');
+                    showToast('Modo Imersivo 3D ativo. Pressione Q para voltar ao Meet.');
                 }
             }
         }
@@ -2578,9 +2594,12 @@
             const count = document.getElementById('meet-participants-count');
             if (!list) return;
             const known = (typeof lastKnownUsers !== 'undefined' && Array.isArray(lastKnownUsers)) ? lastKnownUsers : [];
-            const users = (known.length)
-                ? known
-                : ((typeof currentUser !== 'undefined' && currentUser) ? [{ nome: currentUser.nomeCompleto || currentUser.email, email: currentUser.email, avatarImg: currentUser.img || currentUser.fotoPerfil || '', tipoUser: currentUser.tipoUser || 'Usu?rio' }] : []);
+            let users = known.length ? [...known] : [];
+            if (typeof currentUser !== 'undefined' && currentUser) {
+                const myEmail = String(currentUser.email || '').toLowerCase();
+                const hasMe = users.some(u => String(u.email||'').toLowerCase() === myEmail);
+                if (!hasMe) users.unshift({ nome: currentUser.nomeCompleto || currentUser.email, email: currentUser.email, avatarImg: currentUser.img || currentUser.fotoPerfil || '', tipoUser: currentUser.tipoUser || 'Usu?rio' });
+            }
             if (count) count.textContent = users.length + ' online';
             list.innerHTML = '';
             users.forEach(u => {
