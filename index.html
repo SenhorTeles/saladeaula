@@ -2050,28 +2050,26 @@
                     headPivot.rotation.x += ((-desiredPitch) - headPivot.rotation.x) * smooth;
                 }
 
-                                // Rob? flutuante: sem "passinhos" (bob). Inclina suavemente na dire??o do movimento.
+                // Rob? flutuante: sem "passinhos" (bob). Inclina apenas frente/tr?s conforme a dire??o do pr?prio rob?.
                 const moving = (entry.prevPos.distanceToSquared(entry.targetPos) > 0.0004 && t < 1.15) || (entry.vel && entry.vel.lengthSq() > 0.0005);
                 entry.group.position.y = (entry.baseY || 0);
 
-                // Calcula inclina??o com base na velocidade no espa?o local do rob?
+                // Inclina??o relativa ao boneco (n?o ? sala): usa o eixo frontal real do modelo (+Z local)
                 const speedSq = entry.vel ? entry.vel.lengthSq() : 0;
-                let targetLeanX = 0; // inclinar para frente/tr?s
-                let targetLeanZ = 0; // inclinar para os lados
+                let targetLeanX = 0; // frente/tr?s
                 if (moving && speedSq > 0.0001) {
-                    const yaw = entry.group.rotation.y - Math.PI; // yaw do jogador (sem offset do modelo)
-                    const cos = Math.cos(yaw);
-                    const sin = Math.sin(yaw);
-                    // velocidade local: forward = -z no espa?o do jogador, right = +x
-                    const localForward = (-entry.vel.x * sin) + (-entry.vel.z * cos);
-                    const localRight = (entry.vel.x * cos) + (-entry.vel.z * sin);
+                    const ry = entry.group.rotation.y;
+                    const forwardX = Math.sin(ry);
+                    const forwardZ = Math.cos(ry);
+                    // componente da velocidade na dire??o frontal do pr?prio boneco
+                    const localForwardSpeed = (entry.vel.x * forwardX) + (entry.vel.z * forwardZ);
                     const maxLean = 0.18;
                     const sp = Math.min(1, Math.sqrt(speedSq) / 2.5);
-                    targetLeanX = -localForward * maxLean * sp; // inclina para frente ao andar
-                    targetLeanZ = -localRight * maxLean * sp;   // inclina para o lado do movimento
+                    targetLeanX = -localForwardSpeed * maxLean * sp; // frente ao andar pra frente, tr?s ao andar pra tr?s
                 }
+                // Sem inclina??o lateral (evita tombar de lado)
                 entry.group.rotation.x += (targetLeanX - entry.group.rotation.x) * Math.min(1, dt * 6);
-                entry.group.rotation.z += (targetLeanZ - entry.group.rotation.z) * Math.min(1, dt * 6);
+                entry.group.rotation.z += (0 - entry.group.rotation.z) * Math.min(1, dt * 6);
 
                 const time = clock.getElapsedTime();
                 const flameOuter = entry.group.getObjectByName('flameOuter');
