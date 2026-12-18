@@ -358,18 +358,86 @@
     </div>
 
     <!-- Modal de Monitor Expandido (Tela Inteira Real) -->
-    <div id="expanded-monitor-modal" class="hidden fixed inset-0 z-50 bg-black flex flex-col">
-        <div class="w-full flex items-center justify-between px-4 py-3 bg-zinc-900 border-b border-zinc-800">
-            <div class="flex items-center gap-2">
-                <span class="w-3 h-3 rounded-full bg-red-500"></span>
-                <span class="w-3 h-3 rounded-full bg-yellow-500"></span>
-                <span class="w-3 h-3 rounded-full bg-green-500"></span>
-                <span class="text-xs text-zinc-300 font-medium ml-2">Monitor do Aluno â€” Tela Inteira</span>
+    <div id="expanded-monitor-modal" class="fixed inset-0 z-50 bg-zinc-950 flex flex-col text-slate-100">
+        <!-- Top bar Google Meet style -->
+        <div class="w-full flex items-center justify-between px-6 py-3.5 bg-zinc-900/90 backdrop-blur border-b border-zinc-800 shadow-lg">
+            <div class="flex items-center gap-3">
+                <div class="flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded-full bg-red-500"></span>
+                    <span class="w-3 h-3 rounded-full bg-yellow-500"></span>
+                    <span class="w-3 h-3 rounded-full bg-green-500"></span>
+                </div>
+                <div class="h-4 w-px bg-zinc-700"></div>
+                <div>
+                    <h1 class="text-sm font-bold text-white flex items-center gap-2">
+                        Libryon Works ? Sala de Aula 3D
+                        <span class="text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full">Ao Vivo / Meet</span>
+                    </h1>
+                    <p class="text-[11px] text-zinc-400">Claudeyr Teles De Sousa ? Diretoria</p>
+                </div>
             </div>
-            <button id="close-expanded-monitor-btn" class="text-zinc-300 hover:text-white bg-zinc-800 hover:bg-zinc-700 px-4 py-1.5 rounded-xl text-xs transition font-semibold">Clique no "Q" para minimizar</button>
+            <div class="flex items-center gap-3">
+                <button onclick="toggleImmersiveMode()" class="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-zinc-950 font-bold px-5 py-2 rounded-xl text-xs shadow-lg transition flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                    Entrar no Modo Imersivo 3D (Q)
+                </button>
+            </div>
         </div>
-        <div class="w-full flex-1 bg-black flex items-center justify-center relative overflow-hidden">
-            <canvas id="expanded-monitor-canvas" class="w-full h-full object-contain"></canvas>
+
+        <!-- Main Content Grid (Google Meet Split View) -->
+        <div class="flex-1 grid grid-cols-1 lg:grid-cols-4 gap-4 p-4 overflow-hidden bg-zinc-950">
+            <!-- Left: Participants & Online Grid (Colspan 1) -->
+            <div class="bg-zinc-900/70 border border-zinc-800 rounded-2xl flex flex-col p-4 overflow-hidden shadow-xl">
+                <div class="flex items-center justify-between mb-3 pb-2 border-b border-zinc-800">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-300">Participantes Online</h2>
+                    <span id="meet-participants-count" class="text-[11px] bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded-full">1 online</span>
+                </div>
+                <div id="meet-participants-list" class="flex-1 overflow-y-auto space-y-2.5 pr-1">
+                    <!-- Participant item default -->
+                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-zinc-800/60 border border-zinc-700/50">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 flex items-center justify-center font-bold text-xs">C</div>
+                            <div>
+                                <p class="text-xs font-semibold text-white">Claudeyr Teles De Sousa</p>
+                                <p class="text-[10px] text-emerald-400">Diretoria ? Conectado</p>
+                            </div>
+                        </div>
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]"></span>
+                    </div>
+                </div>
+                <div class="mt-3 pt-3 border-t border-zinc-800 text-[11px] text-zinc-400 text-center">
+                    Pressione <b class="text-amber-400">Q</b> a qualquer momento para alternar entre o Meet e a Sala 3D.
+                </div>
+            </div>
+
+            <!-- Right: Board / Lousa View + Live Room Preview Card (Colspan 3) -->
+            <div class="lg:col-span-3 flex flex-col gap-4 h-full overflow-hidden">
+                <!-- Top / Main: Board / Lousa Projector -->
+                <div class="flex-1 bg-black border border-zinc-800 rounded-2xl flex flex-col overflow-hidden shadow-2xl relative">
+                    <div class="absolute top-3 left-3 z-10 bg-zinc-900/80 backdrop-blur border border-zinc-700/50 px-3 py-1.5 rounded-lg flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+                        <span class="text-xs font-medium text-white">Proje??o na Lousa / Conte?do Ativo</span>
+                    </div>
+                    <canvas id="expanded-monitor-canvas" class="w-full h-full object-contain"></canvas>
+                </div>
+
+                <!-- Bottom card: Live Room Preview -->
+                <div class="h-36 bg-zinc-900/80 border border-zinc-800 rounded-2xl p-3 flex items-center gap-4 shadow-xl">
+                    <div class="w-48 h-full bg-zinc-950 rounded-xl border border-zinc-800 relative overflow-hidden flex items-center justify-center group cursor-pointer" onclick="toggleImmersiveMode()">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent z-10 flex items-end p-2.5">
+                            <span class="text-[11px] font-semibold text-white flex items-center gap-1.5">
+                                <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                                Visualizar Sala 3D
+                            </span>
+                        </div>
+                        <div class="text-zinc-500 text-xs font-medium text-center p-2">Miniatura da Sala 3D Ativa</div>
+                    </div>
+                    <div class="flex-1 flex flex-col justify-center">
+                        <h3 class="text-xs font-bold text-white mb-1">Experi?ncia H?brida Libryon Works</h3>
+                        <p class="text-[11px] text-zinc-400 leading-relaxed">Voc? est? conectado na sala virtual em tempo real. Acompanhe a proje??o na lousa acima, interaja com os participantes ? esquerda ou entre no Modo Imersivo 3D para caminhar e sentar na sua cadeira da diretoria.</p>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -446,6 +514,23 @@
             isPointerLocked = false;
             isDraggingCamera = false;
             showToast('Monitor expandido com bordas! Pressione ESC para fechar.');
+        }
+
+        
+        function toggleImmersiveMode() {
+            const modal = document.getElementById('expanded-monitor-modal');
+            if (modal) {
+                modal.classList.toggle('hidden');
+                const isHidden = modal.classList.contains('hidden');
+                if (!isHidden) {
+                    if (document.pointerLockElement) document.exitPointerLock();
+                    isPointerLocked = false;
+                    isDraggingCamera = false;
+                    showToast('Painel Meet aberto.');
+                } else {
+                    showToast('Modo Imersivo 3D ativado!');
+                }
+            }
         }
 
         function closeExpandedMonitor() {
@@ -2041,7 +2126,21 @@
             const sh=document.getElementById('sitting-hud'); if(sh) sh.classList.remove('hidden');
             showToast('Voce sentou na mesa escolhida!'); if (typeof sendPresence === 'function') sendPresence(true); if (typeof logRoomEvent === 'function') logRoomEvent('sit', { deskId: activeDeskId, x, z });
         }
-        function standUp() { if (!isSitting) return; isSitting=false; activeDeskPos=null; activeDeskId=''; player.pos.copy(standingPos); player.yaw=standingYaw; player.pitch=standingPitch; const sh=document.getElementById('sitting-hud'); if(sh) sh.classList.add('hidden'); showToast('Voce levantou da cadeira.'); sendPresence(true); }
+        function standUp() {
+            if (!isSitting) return;
+            const px = activeDeskPos ? activeDeskPos.x : player.pos.x;
+            const pz = activeDeskPos ? activeDeskPos.z + 1.2 : player.pos.z;
+            isSitting = false;
+            activeDeskPos = null;
+            activeDeskId = '';
+            player.pos.set(px, 1.38, pz);
+            player.yaw = 0;
+            player.pitch = 0.02;
+            const sh = document.getElementById('sitting-hud');
+            if (sh) sh.classList.add('hidden');
+            showToast('Voc? levantou da cadeira.');
+            sendPresence(true);
+        }
 
         function resetPlayerPosition() {
             player.pos.set(0.0, 1.38, 4.5);
@@ -2308,19 +2407,7 @@
                 if (k === 'd' || e.key === 'ArrowRight') player.keys.right = true;
                 if (k === 'c' || e.key === 'Shift') player.isCrouching = true;
                 if (k === 'q') {
-                    const expModal = document.getElementById('expanded-monitor-modal');
-                    if (expModal) {
-                        const willOpen = expModal.classList.contains('hidden');
-                        expModal.classList.toggle('hidden');
-                        if (willOpen) {
-                            if (document.pointerLockElement) document.exitPointerLock();
-                            isPointerLocked = false;
-                            isDraggingCamera = false;
-                            showToast('Monitor expandido!');
-                        } else {
-                            showToast('Monitor minimizado.');
-                        }
-                    }
+                    toggleImmersiveMode();
                 }
 
                 if (k === 'e') {
