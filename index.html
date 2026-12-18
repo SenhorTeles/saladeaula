@@ -926,7 +926,7 @@
             return new THREE.MeshBasicMaterial({ map: tex });
         }
 
-        function createStudentDesk(darkWoodMat, boardTexture, isRight = false) {
+        function createStudentDesk(darkWoodMat, boardTexture, isRight = false, furnMat = studentFurnitureMat) {
             const group = new THREE.Group();
             
             // 2 mesas lado a lado
@@ -935,7 +935,7 @@
                 const d = 0.65;
                 const h = 0.74;
 
-                const top = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, d), darkWoodMat);
+                const top = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, d), furnMat);
                 top.position.set(offsetX, h, 0);
                 group.add(top);
 
@@ -965,11 +965,11 @@
                 monitorButtons.push(deskButton);
 
                 // Cadeira atrÃ¡s de cada mesa
-                const chairSeat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.5), darkWoodMat);
+                const chairSeat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.5), furnMat);
                 chairSeat.position.set(offsetX, 0.45, 0.45);
                 group.add(chairSeat);
 
-                const chairBack = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.42, 0.06), darkWoodMat);
+                const chairBack = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.42, 0.06), furnMat);
                 chairBack.position.set(offsetX, 0.70, 0.68);
                 group.add(chairBack);
 
@@ -1723,7 +1723,12 @@
             const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x24140c, roughness: 0.62, metalness: 0.08 });
             const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.72, metalness: 0.06 });
             const ceilingMat = new THREE.MeshStandardMaterial({ map: ceilingTex, roughness: 0.82 });
-            const wallMat = new THREE.MeshStandardMaterial({ color: 0x385759, roughness: 0.85 }); // Verde-petr?leo / sage green // Marrom elegante clÃ¡ssico
+                        const lightWoodMat = new THREE.MeshStandardMaterial({ color: 0xd4bc96, roughness: 0.65, metalness: 0.05 });
+            const studentFurnitureMat = new THREE.MeshStandardMaterial({ color: 0x283c48, roughness: 0.45, metalness: 0.15 });
+            const ceilingMat = new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.85 });
+            const wainscotMat = new THREE.MeshStandardMaterial({ color: 0x385759, roughness: 0.82 });
+            const upperWallMat = new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.88 });
+            const brassMat = new THREE.MeshStandardMaterial({ color: 0xc9a043, roughness: 0.32, metalness: 0.78 });
             const brassMat = new THREE.MeshStandardMaterial({ color: 0xc9a043, roughness: 0.32, metalness: 0.78 });
 
             // --- CAIXA FECHADA DA SALA (PISO, TETO E 4 PAREDES) ---
@@ -1738,7 +1743,7 @@
 
             // Vigas de madeira no teto
             [-2.5, 0, 2.5].forEach(zPos => {
-                const beam = new THREE.Mesh(new THREE.BoxGeometry(ROOM.width, 0.16, 0.20), darkWoodMat);
+                const beam = new THREE.Mesh(new THREE.BoxGeometry(ROOM.width, 0.16, 0.20), lightWoodMat);
                 beam.position.set(0, ROOM.height - 0.08, zPos);
                 scene.add(beam);
             });
@@ -1762,24 +1767,33 @@
             scene.add(rugBorder);
 
             // 4 Paredes sÃ³lidas
-            const wallFront = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.width, ROOM.height), wallMat);
-            wallFront.position.set(0, ROOM.height / 2, -ROOM.depth / 2);
-            scene.add(wallFront);
+                        // 4 Paredes com divis?o de cores (Painel inferior verde-petr?leo + parede superior creme + moldura)
+            const wainscotH = 1.35;
+            const upperH = ROOM.height - wainscotH;
 
-            const wallBack = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.width, ROOM.height), wallMat);
-            wallBack.rotation.y = Math.PI;
-            wallBack.position.set(0, ROOM.height / 2, ROOM.depth / 2);
-            scene.add(wallBack);
+            function createDividedWall(width, rotationY, posX, posZ) {
+                const group = new THREE.Group();
+                const bot = new THREE.Mesh(new THREE.PlaneGeometry(width, wainscotH), wainscotMat);
+                bot.position.set(0, wainscotH / 2, 0);
+                group.add(bot);
 
-            const wallLeft = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.depth, ROOM.height), wallMat);
-            wallLeft.rotation.y = Math.PI / 2;
-            wallLeft.position.set(-ROOM.width / 2, ROOM.height / 2, 0);
-            scene.add(wallLeft);
+                const top = new THREE.Mesh(new THREE.PlaneGeometry(width, upperH), upperWallMat);
+                top.position.set(0, wainscotH + upperH / 2, 0);
+                group.add(top);
 
-            const wallRight = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.depth, ROOM.height), wallMat);
-            wallRight.rotation.y = -Math.PI / 2;
-            wallRight.position.set(ROOM.width / 2, ROOM.height / 2, 0);
-            scene.add(wallRight);
+                const trim = new THREE.Mesh(new THREE.BoxGeometry(width, 0.05, 0.03), lightWoodMat);
+                trim.position.set(0, wainscotH, 0.015);
+                group.add(trim);
+
+                group.rotation.y = rotationY;
+                group.position.set(posX, 0, posZ);
+                scene.add(group);
+            }
+
+            createDividedWall(ROOM.width, 0, 0, -ROOM.depth / 2);
+            createDividedWall(ROOM.width, Math.PI, 0, ROOM.depth / 2);
+            createDividedWall(ROOM.depth, Math.PI / 2, -ROOM.width / 2, 0);
+            createDividedWall(ROOM.depth, -Math.PI / 2, ROOM.width / 2, 0);
 
             // --- 1. PAREDE FRONTAL (FUNDO): LOUSA GRANDE Ã€ DIREITA, QUADROS DAS IAS E MESA DO PROFESSOR ---
             const mountedBoard = createMountedBoard(4.2, 2.4);
@@ -1838,12 +1852,12 @@
             studentDesksData = [];
             const rowZPositions = [-1.2, 1.2, 3.6];
             rowZPositions.forEach(zPos => {
-                const leftDesk = createStudentDesk(darkWoodMat, boardTexture, false);
+                const leftDesk = createStudentDesk(darkWoodMat, boardTexture, false, studentFurnitureMat);
                 leftDesk.position.set(-2.2, 0, zPos);
                 scene.add(leftDesk);
                 studentDesksData.push({ pos: new THREE.Vector3(-2.2, 0, zPos) });
 
-                const rightDesk = createStudentDesk(darkWoodMat, boardTexture, true);
+                const rightDesk = createStudentDesk(darkWoodMat, boardTexture, true, studentFurnitureMat);
                 rightDesk.position.set(2.2, 0, zPos);
                 scene.add(rightDesk);
                 studentDesksData.push({ pos: new THREE.Vector3(2.2, 0, zPos) });
