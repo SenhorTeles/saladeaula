@@ -819,11 +819,15 @@
                 shelf.position.set(0, shelfY, 0);
                 group.add(shelf);
 
-                // Fita LED quente discreta sob a prateleira
+                // Fita LED quente discreta sob a prateleira com luz fraca real
                 if (s > 0 && s < shelfCount) {
                     const led = new THREE.Mesh(new THREE.BoxGeometry(innerW - 0.06, 0.012, 0.015), ledStripMat);
                     led.position.set(0, shelfY - 0.03, depth / 2 - 0.08);
                     group.add(led);
+
+                    const shelfLight = new THREE.PointLight(0xffcca0, 0.22, 1.2, 2.0);
+                    shelfLight.position.set(0, shelfY - 0.05, depth / 2 - 0.05);
+                    group.add(shelfLight);
                 }
 
                 // Livros coloridos variados
