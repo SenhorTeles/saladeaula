@@ -1454,7 +1454,7 @@
             chestPlate.rotation.x = Math.PI / 2;
             chestPlate.position.set(0, 0.96, 0.28);
             bodyGroup.add(chestPlate);
-            const chestRing = new THREE.Mesh(new THREE.TorusGeometry(0.094, 0.014, 16, 32), glowMat = new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 1.5 }));
+            const chestRing = new THREE.Mesh(new THREE.TorusGeometry(0.094, 0.014, 16, 32), glowMat);
             chestRing.position.set(0, 0.96, 0.31);
             bodyGroup.add(chestRing);
             const chestCoreDot = new THREE.Mesh(new THREE.SphereGeometry(0.04, 18, 14), glowMat);
