@@ -2058,16 +2058,20 @@
                 const speedSq = entry.vel ? entry.vel.lengthSq() : 0;
                 let targetLeanX = 0; // frente/tr?s
                 if (moving && speedSq > 0.0001) {
+                    // Velocidade local relativa ao PERSONAGEM (n?o ? sala/mundo)
+                    // Converte velocidade do mundo para espa?o local do rob? usando o yaw visual atual.
                     const ry = entry.group.rotation.y;
-                    const forwardX = Math.sin(ry);
-                    const forwardZ = Math.cos(ry);
-                    // componente da velocidade na dire??o frontal do pr?prio boneco
-                    const localForwardSpeed = (entry.vel.x * forwardX) + (entry.vel.z * forwardZ);
+                    const cosR = Math.cos(ry);
+                    const sinR = Math.sin(ry);
+                    // forward local do modelo = +Z local => vetor mundo (sin(ry), cos(ry))
+                    const localForwardSpeed = (entry.vel.x * sinR) + (entry.vel.z * cosR);
                     const maxLean = 0.18;
                     const sp = Math.min(1, Math.sqrt(speedSq) / 2.5);
-                    targetLeanX = localForwardSpeed * maxLean * sp; // frente ao andar pra frente, tr?s ao andar pra tr?s
+                    // +X em ordem YXZ inclina para frente do personagem; -X para tr?s
+                    targetLeanX = localForwardSpeed * maxLean * sp;
                 }
                 // Sem inclina??o lateral (evita tombar de lado)
+                entry.group.rotation.order = 'YXZ'; // yaw primeiro, depois pitch local do personagem
                 entry.group.rotation.x += (targetLeanX - entry.group.rotation.x) * Math.min(1, dt * 6);
                 entry.group.rotation.z += (0 - entry.group.rotation.z) * Math.min(1, dt * 6);
 
