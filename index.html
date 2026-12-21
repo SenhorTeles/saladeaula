@@ -2031,7 +2031,9 @@
                 Math.abs((player.pitch || 0) - (lastPresencePos.pitch || 0)) > 0.01 ||
                 (!!isSitting !== !!lastPresencePos.sitting);
 
-            if (!forced && !moved) return;
+            // Heartbeat: mesmo parado, envia presen?a a cada 10s para n?o cair como offline.
+            const heartbeatDue = (now - lastPresenceSentAt) >= 10000;
+            if (!forced && !moved && !heartbeatDue) return;
             lastPresenceSentAt = now;
             lastPresencePos = { x: player.pos.x, y: player.pos.y, z: player.pos.z, yaw: player.yaw, pitch: player.pitch, sitting: !!isSitting };
             try {
@@ -2165,12 +2167,29 @@
             }
         }
 
+        let _presenceWakeBound = false;
+        function handlePresenceWake() {
+            if (!authReady) return;
+            if (document.visibilityState === 'visible') {
+                try { sendPresence(true); } catch(_) {}
+                try { pollSignals(); } catch(_) {}
+            }
+        }
+        function bindPresenceWake() {
+            if (_presenceWakeBound) return;
+            _presenceWakeBound = true;
+            document.addEventListener('visibilitychange', handlePresenceWake);
+            window.addEventListener('focus', handlePresenceWake);
+            window.addEventListener('online', handlePresenceWake);
+        }
+
         function startRealtimeSync() {
             if (syncInterval) clearInterval(syncInterval);
+            bindPresenceWake();
             sendPresence(true);
             syncInterval = setInterval(async () => {
                 if (!authReady) return;
-                sendPresence(false);
+                try { await sendPresence(false); } catch(_) {}
                 try {
                     const r = await apiFetch('/api/sala-aula/state?salaSlug=' + encodeURIComponent(ROOM_SLUG), { method: 'GET' });
                     if (r.ok) {
@@ -3601,7 +3620,11 @@
                 if (window.__voiceFallbackP2P && window.stopPTTLegacy) {
                     return window.stopPTTLegacy();
                 }
-                if (!pttActive && !pttStarting) return;
+                if (!pttActive && !pttStarting) {
+                    // se legado estiver ativo por algum motivo, garante parada
+                    if (window.stopPTTLegacy) { try { return window.stopPTTLegacy(); } catch(_){} }
+                    return;
+                }
                 pttActive = false;
                 pttStarting = false;
                 showPtt(false);
@@ -3751,6 +3774,11 @@
                         for (const u of others) {
                             const email = (u.email||'').toLowerCase();
                             if (!email) continue;
+                            const existing = pttPeers.get(email);
+                            if (existing && ['connecting','connected','new'].includes(existing.connectionState)) {
+                                // j? existe negocia??o/conex?o ativa para esse peer
+                                continue;
+                            }
                             const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
                             pttPeers.set(email, pc);
                             stream.getAudioTracks().forEach(t => { t.enabled = true; pc.addTrack(t, stream); });
@@ -3788,35 +3816,73 @@
                         localMicStream = null;
                     }
                 }
+                const seenSignalKeys = new Set();
+                function signalKey(sig, from){
+                    const p = sig && sig.payload ? sig.payload : {};
+                    const sdp = (p.sdp && (p.sdp.sdp || p.sdp)) || p.sdp || '';
+                    const cand = (p.candidate && (p.candidate.candidate || p.candidate)) || p.candidate || '';
+                    return [sig.id || sig._id || '', sig.kind || '', from || '', sig.fromSessionId || '', String(sdp).slice(0,160), String(cand).slice(0,160)].join('|');
+                }
+                function rememberSignal(sig, from){
+                    const k = signalKey(sig, from);
+                    if (seenSignalKeys.has(k)) return false;
+                    seenSignalKeys.add(k);
+                    if (seenSignalKeys.size > 500) {
+                        const first = seenSignalKeys.values().next().value;
+                        if (first) seenSignalKeys.delete(first);
+                    }
+                    return true;
+                }
                 async function handleSignal(sig) {
                     if (!sig || !sig.kind) return;
                     const from = (sig.fromEmail||'').toLowerCase();
                     if (!from) return;
+                    const isDup = !rememberSignal(sig, from);
                     if (sig.kind === 'offer') {
                         try {
-                            // receptor: cria pc e responde
+                            const remoteSdp = sig.payload && (sig.payload.sdp || sig.payload);
+                            const remoteSdpStr = (remoteSdp && (remoteSdp.sdp || remoteSdp)) || '';
                             let pc = pttPeers.get(from);
+                            // Ignora oferta duplicada j? aplicada
+                            if (pc && pc.remoteDescription && pc.remoteDescription.sdp === remoteSdpStr && (pc.signalingState === 'stable' || pc.signalingState === 'have-remote-offer')) {
+                                return;
+                            }
+                            if (isDup) return;
+                            // Glare: se j? estamos oferecendo, ignora oferta recebida para evitar conflito
+                            if (pc && pc.signalingState === 'have-local-offer') {
+                                console.warn('[PTT] glare: ignorando offer recebida de', from);
+                                return;
+                            }
                             if (pc) { try{pc.close();}catch(e){} }
                             pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
                             pttPeers.set(from, pc);
                             pc.ontrack = (ev) => {
                                 let el = remoteAudioEls.get(from);
-                                if (!el) { el = document.createElement('audio'); el.autoplay = true; el.playsInline = true; el.dataset.from = from; el.style.display='none'; document.body.appendChild(el); remoteAudioEls.set(from, el); }
-                                el.srcObject = ev.streams[0];
+                                if (!el) { el = document.createElement('audio'); el.autoplay = true; el.playsInline = true; el.controls = false; el.dataset.from = from; el.setAttribute('playsinline',''); el.style.display='none'; document.body.appendChild(el); remoteAudioEls.set(from, el); }
+                                const stream = (ev.streams && ev.streams[0]) ? ev.streams[0] : new MediaStream([ev.track]);
+                                el.srcObject = stream;
                                 el.volume = 1.0;
                                 el.muted = false;
-                                const p = el.play(); if (p && p.catch) p.catch(()=>{ showToast('Clique na tela para ouvir o ├íudio.'); const retry=()=>{ el.play().catch(()=>{}); window.removeEventListener('pointerdown',retry); window.removeEventListener('keydown',retry); }; window.addEventListener('pointerdown',retry,{once:true}); window.addEventListener('keydown',retry,{once:true}); });
-                                showToast((sig.fromNome || from) + ' est├í falando...');
-                                console.log('[PTT] audio track received from', from);
+                                const playNow = () => { const p = el.play(); if (p && p.catch) p.catch((err)=>console.warn('[PTT] audio play blocked', err?.name||err)); };
+                                playNow();
+                                if (el.paused) {
+                                    showToast('Clique na tela para ouvir o ?udio.');
+                                    const retry=()=>{ playNow(); window.removeEventListener('pointerdown',retry); window.removeEventListener('keydown',retry); window.removeEventListener('touchstart',retry); };
+                                    window.addEventListener('pointerdown',retry,{once:true});
+                                    window.addEventListener('keydown',retry,{once:true});
+                                    window.addEventListener('touchstart',retry,{once:true});
+                                }
+                                if (!el.dataset.toastShown) { el.dataset.toastShown = '1'; showToast((sig.fromNome || from) + ' est? falando...'); }
+                                console.log('[PTT] audio track received from', from, 'tracks=', stream.getAudioTracks().map(t=>({enabled:t.enabled,muted:t.muted,readyState:t.readyState})));
                             };
                             pc.onicecandidate = (ev) => { if (ev.candidate) postSignal({email:from, sessionId:sig.fromSessionId||''}, 'ice', ev.candidate); };
                             pc.onconnectionstatechange = () => {
+                                console.log('[PTT] recv pc state', from, pc.connectionState);
                                 if (['failed','disconnected','closed'].includes(pc.connectionState)) {
                                     const el = remoteAudioEls.get(from); if (el){ try{el.srcObject=null; el.remove();}catch(e){} remoteAudioEls.delete(from); }
                                     try{pc.close();}catch(e){} pttPeers.delete(from);
                                 }
                             };
-                            const remoteSdp = sig.payload && (sig.payload.sdp || sig.payload);
                             await pc.setRemoteDescription(new RTCSessionDescription(remoteSdp));
                             const queued = pendingIce.get(from) || [];
                             for (const cand of queued) { try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch(e){} }
@@ -3827,9 +3893,14 @@
                             console.log('[PTT] answer sent to', from);
                         } catch(e) { console.warn('handle offer error', e); }
                     } else if (sig.kind === 'answer') {
+                        if (isDup) return;
                         const pc = pttPeers.get(from);
                         if (pc && sig.payload && (sig.payload.sdp || sig.payload.type)) {
                             try {
+                                if (pc.signalingState !== 'have-local-offer') {
+                                    console.warn('[PTT] ignorando answer em estado', pc.signalingState, 'de', from);
+                                    return;
+                                }
                                 const remoteSdp = sig.payload.sdp || sig.payload;
                                 await pc.setRemoteDescription(new RTCSessionDescription(remoteSdp));
                                 const queued = pendingIce.get(from) || [];
@@ -3838,6 +3909,7 @@
                             } catch(e) { console.warn('answer err', e); }
                         }
                     } else if (sig.kind === 'ice') {
+                        if (isDup) return;
                         const pc = pttPeers.get(from);
                         const cand = sig.payload && (sig.payload.candidate ? sig.payload : (sig.payload.sdpMid !== undefined ? sig.payload : null));
                         if (pc && pc.remoteDescription && pc.remoteDescription.type && cand) {
