@@ -1437,10 +1437,15 @@
 
         async function doLogout(){
             try { await apiFetch('/api/auth/logout', { method: 'POST', body: {} }); } catch(_){}
+            try { await fetch('/api/Account/Logout', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(()=>null); } catch(_){}
             try {
                 localStorage.removeItem('sala_session_id');
                 sessionStorage.removeItem('sala_session_id_tab');
+                localStorage.removeItem('libryon_session_token');
+                localStorage.removeItem('sala_force_relogin');
             } catch(_){}
+            try { sessionStorage.clear(); } catch(_){}
+            try { if (typeof stopRealtimeSync === 'function') stopRealtimeSync(); } catch(_){}
             authReady = false;
             currentUser = null;
             isAdminUser = false;
@@ -1451,10 +1456,13 @@
                 remoteAvatars.clear();
             } catch(_){}
             if (syncInterval) { try { clearInterval(syncInterval); } catch(_){} syncInterval = null; }
+            try { if (typeof leaveSeat === 'function') leaveSeat(); } catch(_){}
             applyRoleUI();
             const modal=document.getElementById('login-modal'); if(modal) modal.classList.remove('hidden');
             setLoginError('');
-            showToast('Voc? saiu da sala.');
+            const email = document.getElementById('login-email'); if (email) email.value = '';
+            const pass = document.getElementById('login-password'); if (pass) pass.value = '';
+            showToast('Você saiu da sala.');
         }
         async function ensureAuth(){
             const forceRelogin = localStorage.getItem('sala_force_relogin') === '1';
