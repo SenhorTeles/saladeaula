@@ -1678,7 +1678,6 @@
 
         async function doLogout(){
             try { await apiFetch('/api/auth/logout', { method: 'POST', body: {} }); } catch(_){}
-            try { await fetch('/api/Account/Logout', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(()=>null); } catch(_){}
             try {
                 localStorage.removeItem('sala_session_id');
                 sessionStorage.removeItem('sala_session_id_tab');
@@ -3444,6 +3443,7 @@
                 el.innerHTML = '<i class="fas fa-microphone mr-2"></i>' + text;
             }
             async function getLiveKitToken() {
+                if (window.__voiceFallbackP2P) return null;
                 const sid = currentSessionId || localStorage.getItem('sala_session_id') || sessionStorage.getItem('sala_session_id_tab') || '';
                 const qs = '?salaSlug=' + encodeURIComponent(ROOM_SLUG) + '&sessionId=' + encodeURIComponent(sid);
                 const configured = window.SALA_LIVEKIT_TOKEN_ENDPOINT;
@@ -3471,13 +3471,14 @@
                 if (window.startPTTLegacy) {
                     console.warn('[VOICE] LiveKit token indisponível, usando fallback P2P legado. Motivo:', lastErr);
                     window.__voiceFallbackP2P = true;
-                    showToast('Modo de voz: fallback P2P (configure LiveKit no servidor para áudio escalável).');
+                    if (!window.__voiceFallbackPttToastShown) { window.__voiceFallbackPttToastShown = true; showToast('?udio conectado em modo compatibilidade (P2P).'); }
                     return null;
                 }
                 throw new Error(lastErr || 'Token de voz não configurado no servidor.');
             }
 
             async function ensureVoiceConnected() {
+                if (window.__voiceFallbackP2P) return null;
                 if (lkRoom && lkVoiceReady) return lkRoom;
                 if (lkConnecting) return null;
                 if (!authReady) { showToast('Faça login para falar.'); return null; }
@@ -3628,8 +3629,9 @@
             }
 
             async function pollSignals() {
-                if (window.__voiceFallbackP2P && window.pollSignalsLegacy) return window.pollSignalsLegacy();
-                /* LiveKit não precisa de polling de sinalização */
+                // LiveKit conectado: sem polling. Caso contr?rio, usa sinaliza??o legada (compat?vel com backend atual).
+                if (lkRoom && lkVoiceReady) return;
+                if (window.pollSignalsLegacy) return window.pollSignalsLegacy();
             }
             window.startPTT = startPTT;
             window.stopPTT = stopPTT;
