@@ -665,18 +665,19 @@
                           .then(r => r.ok ? r.json() : null)
                           .then(data => {
                               if (data && Array.isArray(data.users)) {
-                                  const byKey = new Map();
-                                  (data.users || []).forEach(u => {
-                                      const sid = String(u.sessionId || '').trim();
-                                      const email = String(u.email || '').toLowerCase().trim();
-                                      const key = sid ? ('sid:' + sid) : (email ? ('email:' + email) : ('rand:' + Math.random().toString(36).slice(2)));
-                                      const prev = byKey.get(key);
-                                      const uTs = Date.parse(u.ultimaAtividade || u.ultimaPresenca || u.updatedAt || 0) || 0;
-                                      const pTs = prev ? (Date.parse(prev.ultimaAtividade || prev.ultimaPresenca || prev.updatedAt || 0) || 0) : -1;
-                                      if (!prev || uTs >= pTs) byKey.set(key, u);
-                                  });
-                                  lastKnownUsers = Array.from(byKey.values());
-                                  updateRemoteAvatarsState(lastKnownUsers);
+                            const byKey = new Map();
+                            (data.users || []).forEach(u => {
+                                const sid = String(u.sessionId || '').trim();
+                                const email = String(u.email || '').toLowerCase().trim();
+                                // Prioriza sessionId para n?o colapsar 2 sess?es/dispositivos da mesma conta
+                                const key = sid ? ('sid:' + sid) : (email ? ('email:' + email) : ('rand:' + Math.random().toString(36).slice(2)));
+                                const prev = byKey.get(key);
+                                const uTs = Date.parse(u.ultimaAtividade || u.ultimaPresenca || u.updatedAt || 0) || 0;
+                                const pTs = prev ? (Date.parse(prev.ultimaAtividade || prev.ultimaPresenca || prev.updatedAt || 0) || 0) : -1;
+                                if (!prev || uTs >= pTs) byKey.set(key, u);
+                            });
+                            lastKnownUsers = Array.from(byKey.values());
+                            updateRemoteAvatarsState(lastKnownUsers);
                                   const countEl = document.getElementById('presence-count');
                                   if (countEl) countEl.textContent = lastKnownUsers.length + ' online';
                                   if (typeof renderMeetParticipants === 'function') renderMeetParticipants();
@@ -935,6 +936,23 @@
             });
         }
         // ==================== /AUTH / SYNC ====================
+        let uploadedSlideImg = null;
+        function createWoodTexture(c1, c2) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512; canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = c1;
+            ctx.fillRect(0, 0, 512, 512);
+            ctx.fillStyle = c2;
+            for (let i = 0; i < 40; i++) {
+                ctx.fillRect(0, Math.random() * 512, 512, Math.random() * 15);
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+
         // Textura padr?o inicial para os monitores dos PCs (comprovante solicitado)
         let defaultMonitorTexture = null;
         let studentMonitorMaterials = [];
@@ -1697,17 +1715,28 @@
             if (!list) return;
             const known = (typeof lastKnownUsers !== 'undefined' && Array.isArray(lastKnownUsers)) ? lastKnownUsers : [];
             let users = known.length ? [...known] : [];
-            if (typeof currentUser !== 'undefined' && currentUser) {
+                        if (typeof currentUser !== 'undefined' && currentUser) {
                 const myEmail = String(currentUser.email || '').toLowerCase();
-                const hasMe = users.some(u => String(u.email||'').toLowerCase() === myEmail);
-                if (!hasMe) users.unshift({ nome: currentUser.nomeCompleto || currentUser.email, email: currentUser.email, avatarImg: currentUser.img || currentUser.fotoPerfil || '', tipoUser: currentUser.tipoUser || 'Usuário' });
+                const mySession = String((typeof currentSessionId !== 'undefined' && currentSessionId) || sessionStorage.getItem('sala_session_id_tab') || localStorage.getItem('sala_session_id') || '');
+                const hasMe = users.some(u => {
+                    const sid = String(u.sessionId || '');
+                    const em = String(u.email||'').toLowerCase();
+                    if (mySession && sid) return sid === mySession;
+                    if (mySession && !sid) return myEmail && em === myEmail;
+                    return myEmail && em === myEmail;
+                });
+                if (!hasMe) users.unshift({ nome: currentUser.nomeCompleto || currentUser.email, email: currentUser.email, sessionId: mySession, avatarImg: currentUser.img || currentUser.fotoPerfil || '', tipoUser: currentUser.tipoUser || 'Usu?rio' });
             }
             if (count) count.textContent = users.length + ' online';
             list.innerHTML = '';
             users.forEach(u => {
                 const name = String(u.nome || u.email || 'Usuário');
                 const email = String(u.email || '').toLowerCase();
-                const isMe = currentUser && String(currentUser.email||'').toLowerCase() === email;
+                const sid = String(u.sessionId || '');
+                const mySession = String((typeof currentSessionId !== 'undefined' && currentSessionId) || sessionStorage.getItem('sala_session_id_tab') || localStorage.getItem('sala_session_id') || '');
+                const isMe = currentUser && (
+                    (mySession && sid ? sid === mySession : (String(currentUser.email||'').toLowerCase() === email))
+                );
                 const initial = (name.trim().charAt(0) || 'U').toUpperCase();
                 const avatar = (u.avatarImg && /^https?:\/\//i.test(String(u.avatarImg))) ? String(u.avatarImg) : '';
                 const role = u.tipoUser || ((typeof isAdminUser !== 'undefined' && isAdminUser && isMe) ? 'Diretoria' : 'Participante');
