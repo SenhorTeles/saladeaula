@@ -659,44 +659,42 @@
                     isDraggingCamera = false;
                     if (typeof renderMeetParticipants === 'function') renderMeetParticipants();
                     if (typeof updateMeetAdminActions === 'function') updateMeetAdminActions();
-                    // for?a atualiza??o de presen?a/estado para preencher lista
                     try { if (typeof sendPresence === 'function') sendPresence(true); } catch(_) {}
                     try {
                         fetch('/api/sala-aula/state?salaSlug=' + encodeURIComponent(ROOM_SLUG), { credentials: 'include' })
                           .then(r => r.ok ? r.json() : null)
                           .then(data => {
                               if (data && Array.isArray(data.users)) {
-                            const byKey = new Map();
-                            (data.users || []).forEach(u => {
-                                const sid = String(u.sessionId || '').trim();
-                                const email = String(u.email || '').toLowerCase().trim();
-                                // Prioriza sessionId para n?o colapsar 2 sess?es/dispositivos da mesma conta em uma s? entrada
-                                const key = sid ? ('sid:' + sid) : (email ? ('email:' + email) : ('rand:' + Math.random().toString(36).slice(2)));
-                                const prev = byKey.get(key);
-                                const uTs = Date.parse(u.ultimaAtividade || u.ultimaPresenca || u.updatedAt || 0) || 0;
-                                const pTs = prev ? (Date.parse(prev.ultimaAtividade || prev.ultimaPresenca || prev.updatedAt || 0) || 0) : -1;
-                                if (!prev || uTs >= pTs) byKey.set(key, u);
-                            });
-                            lastKnownUsers = Array.from(byKey.values());
-                            updateRemoteAvatarsState(lastKnownUsers);
-                            const countEl = document.getElementById('presence-count');
-                            if (countEl) countEl.textContent = lastKnownUsers.length + ' online';
-                            if (typeof renderMeetParticipants === 'function') renderMeetParticipants();
-                            if (typeof updateMeetAdminActions === 'function') updateMeetAdminActions();
-                        } else {
-                            const countEl = document.getElementById('presence-count');
-                            if (countEl) countEl.textContent = 'offline';
-                        }
-                        if (data && data.roomState) {
-                            applyRoomState(data.roomState);
-                        }
-                        // sinais WebRTC (push-to-talk)
-                        pollSignals();
+                                  const byKey = new Map();
+                                  (data.users || []).forEach(u => {
+                                      const sid = String(u.sessionId || '').trim();
+                                      const email = String(u.email || '').toLowerCase().trim();
+                                      const key = sid ? ('sid:' + sid) : (email ? ('email:' + email) : ('rand:' + Math.random().toString(36).slice(2)));
+                                      const prev = byKey.get(key);
+                                      const uTs = Date.parse(u.ultimaAtividade || u.ultimaPresenca || u.updatedAt || 0) || 0;
+                                      const pTs = prev ? (Date.parse(prev.ultimaAtividade || prev.ultimaPresenca || prev.updatedAt || 0) || 0) : -1;
+                                      if (!prev || uTs >= pTs) byKey.set(key, u);
+                                  });
+                                  lastKnownUsers = Array.from(byKey.values());
+                                  updateRemoteAvatarsState(lastKnownUsers);
+                                  const countEl = document.getElementById('presence-count');
+                                  if (countEl) countEl.textContent = lastKnownUsers.length + ' online';
+                                  if (typeof renderMeetParticipants === 'function') renderMeetParticipants();
+                                  if (typeof updateMeetAdminActions === 'function') updateMeetAdminActions();
+                              } else {
+                                  const countEl = document.getElementById('presence-count');
+                                  if (countEl) countEl.textContent = 'offline';
+                              }
+                              if (data && data.roomState) {
+                                  applyRoomState(data.roomState);
+                              }
+                              pollSignals();
+                          });
+                    } catch (e) {
+                        // Ignorar falhas temporárias
                     }
-                } catch (e) {
-                    // Ignorar falhas temporárias
                 }
-            }, 350);
+            }
         }
 
         function normalizeAngle(a) {
