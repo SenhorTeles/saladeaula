@@ -1,15 +1,18 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Salinha Biblioteca 3D â€” Modo Jogo (FPS)</title>
+    <link rel="icon" type="image/png" href="icone-t-escuro.png">
+    <title>Sala de Aula 3D | Libryon</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Fonte Inter -->
+    <!-- Fontes -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <!-- Three.js r128 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
@@ -87,7 +90,124 @@
             z-index: 20;
             transition: opacity 0.2s ease;
         }
-    </style>
+
+        /* Login (estilo Libryon, adaptado para Sala de Aula) */
+        .sala-login-page {
+            display: grid;
+            grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+            min-height: 100vh;
+            width: 100%;
+            background: #F7F5F0;
+        }
+        .sala-login-visual {
+            position: relative;
+            min-height: 100vh;
+            padding: clamp(1.5rem, 3vw, 3rem);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+            border-right: 1px solid #DCDCD5;
+            background: #14232F;
+            color: #F7F5F0;
+            isolation: isolate;
+        }
+        .sala-login-visual .bg-photo {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            filter: saturate(0.88) brightness(0.80);
+            z-index: 0;
+        }
+        .sala-login-visual .bg-overlay {
+            position: absolute;
+            inset: 0;
+            background:
+                linear-gradient(180deg, rgba(16,28,40,0.22) 0%, rgba(16,28,40,0.40) 45%, rgba(16,28,40,0.62) 100%),
+                linear-gradient(90deg, rgba(16,28,40,0.48) 0%, rgba(16,28,40,0.20) 55%, rgba(16,28,40,0.10) 100%);
+            z-index: 1;
+        }
+        .sala-login-visual .bg-noise {
+            position: absolute;
+            inset: 0;
+            z-index: 2;
+            opacity: .06;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+            pointer-events: none;
+        }
+        .sala-login-visual .visual-inner {
+            position: relative;
+            z-index: 3;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: calc(100vh - clamp(3rem, 6vw, 6rem));
+            gap: 2rem;
+        }
+        .sala-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+        .sala-brand-top { display: flex; align-items: center; gap: .65rem; font-family: 'Fraunces', Georgia, serif; font-size: 2rem; font-weight: 700; line-height: 1; letter-spacing: -.045em; color: #F7F5F0; white-space: nowrap; }
+        .sala-brand-top img { height: 56px; width: auto; display: block; object-fit: contain; filter: drop-shadow(0 4px 14px rgba(0,0,0,0.25)); }
+        .sala-brand-name { display: flex; align-items: center; gap: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .62rem; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: rgba(247,245,240,.78); white-space: nowrap; }
+        .sala-brand-name::before { content: ''; width: 26px; height: 1px; background: #D89A63; }
+        .sala-brand-name em { font-style: normal; color: #E7B07A; }
+        .sala-visual-copy { margin-block: auto; padding-block: 1.5rem; max-width: 38rem; }
+        .sala-kicker { display: inline-block; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .68rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: #E7B07A; }
+        .sala-kicker::after { content: ''; display: inline-block; width: 24px; height: 1px; margin-left: 11px; vertical-align: middle; background: currentColor; opacity: .7; }
+        .sala-visual-copy h1 { margin-top: 1rem; font-family: 'Fraunces', Georgia, serif; font-size: clamp(2.2rem, 4.2vw, 3.6rem); font-weight: 600; line-height: 1.06; letter-spacing: -.04em; color: #F7F5F0; text-wrap: balance; }
+        .sala-visual-copy h1 em { font-style: italic; font-weight: 500; color: #F0C18B; }
+        .sala-visual-copy p { margin-top: 1rem; max-width: 30rem; color: rgba(247,245,240,.84); font-size: .95rem; line-height: 1.8; }
+        .sala-feature-list { margin-top: 1.75rem; display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
+        .sala-feature { display: inline-flex; align-items: center; gap: .6rem; color: rgba(247,245,240,.9); font-size: .8rem; font-weight: 500; }
+        .sala-feature i { color: #E7B07A; width: 14px; text-align: center; }
+        .sala-visual-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; padding-top: 1.25rem; border-top: 1px solid rgba(247,245,240,.18); color: rgba(247,245,240,.62); font-size: .72rem; line-height: 1.6; }
+        .sala-visual-foot .legal { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .58rem; letter-spacing: .06em; text-transform: uppercase; }
+
+        .sala-login-panel { display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; background: #FFFFFF; }
+        .sala-form-wrap { width: 100%; max-width: 390px; }
+        .sala-form-head .kicker { display: inline-block; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .66rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: #B4743C; }
+        .sala-form-head .kicker::after { content: ''; display: inline-block; width: 24px; height: 1px; margin-left: 11px; vertical-align: middle; background: currentColor; opacity: .55; }
+        .sala-form-head h2 { margin-top: .9rem; font-family: 'Fraunces', Georgia, serif; font-size: 2.1rem; font-weight: 600; letter-spacing: -.04em; line-height: 1.12; color: #14232F; }
+        .sala-form-head p { margin-top: .55rem; color: #6E7A84; font-size: .86rem; line-height: 1.7; }
+        .sala-fields { margin-top: 2rem; display: flex; flex-direction: column; gap: 14px; }
+        .sala-field-label { display: block; margin-bottom: 6px; font-size: .72rem; font-weight: 700; color: #25405A; letter-spacing: .01em; }
+        .sala-field { width: 100%; height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border: 1px solid #DCDCD5; border-radius: 5px; background: #fff; transition: border-color .18s, box-shadow .18s; }
+        .sala-field:focus-within { border-color: #1C60AB; box-shadow: 0 0 0 3px rgba(28,96,171,.10); }
+        .sala-field-icon { width: 18px; color: #7B8792; font-size: 15px; text-align: center; flex: 0 0 18px; }
+        .sala-field input { width: 100%; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; color: #14232F; background: transparent; font-family: 'Inter', sans-serif; font-size: .9rem; font-weight: 500; }
+        .sala-field input::placeholder { color: #9BA4AC; font-weight: 400; }
+        .sala-login-btn { height: 50px; width: 100%; margin-top: 24px; padding: 0 18px; border: 0; border-radius: 5px; color: #fff; background: #14232F; font-family: 'Inter', sans-serif; font-size: .8rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; transition: background .18s, transform .18s, opacity .18s; display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+        .sala-login-btn:hover:not(:disabled) { background: #1C60AB; transform: translateY(-1px); }
+        .sala-login-btn:disabled { opacity: .72; cursor: progress; transform: none; }
+        .sala-login-meta { margin-top: 16px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; color: #6E7A84; font-size: .74rem; line-height: 1.6; }
+        .sala-login-meta strong { color: #25405A; }
+        .sala-login-error { margin-top: 14px; padding: 10px 12px; border-radius: 6px; border: 1px solid #E7CACA; background: #FBF2F2; color: #A9473E; font-size: .78rem; line-height: 1.55; }
+        .sala-login-error.hidden { display: none !important; }
+        .sala-panel-foot { margin-top: 2.25rem; padding-top: 1.25rem; border-top: 1px solid #DCDCD5; display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-size: .74rem; color: #6E7A84; }
+        .sala-panel-foot .brand-mini { display: inline-flex; align-items: center; gap: 8px; color: #6E7A84; text-decoration: none; }
+        .sala-panel-foot .brand-mini img { height: 18px; width: auto; opacity: .85; }
+        .sala-panel-foot .hint { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .58rem; letter-spacing: .05em; text-transform: uppercase; color: #8A949C; }
+
+        @media (max-width: 980px) {
+            .sala-login-page { grid-template-columns: 1fr; min-height: 100vh; }
+            .sala-login-visual { min-height: 52vh; border-right: 0; border-bottom: 1px solid #DCDCD5; }
+            .sala-visual-inner { min-height: calc(52vh - clamp(3rem, 6vw, 6rem)); }
+            .sala-login-panel { padding: 2rem 1.25rem 2.5rem; }
+        }
+        @media (max-width: 640px) {
+            .sala-login-visual { min-height: auto; padding: 1.25rem; }
+            .sala-visual-inner { min-height: auto; gap: 1.25rem; }
+            .sala-brand-top { font-size: 1.7rem; }
+            .sala-brand-top img { height: 42px; }
+            .sala-visual-copy { margin-block: 0; padding-block: .75rem 0.5rem; }
+            .sala-visual-copy p { font-size: .9rem; line-height: 1.75; }
+            .sala-visual-foot { flex-direction: column; align-items: flex-start; }
+            .sala-form-head h2 { font-size: 1.85rem; }
+            .sala-login-meta { flex-direction: column; align-items: flex-start; }
+            .sala-panel-foot { flex-direction: column; align-items: flex-start; }
+        }    </style>
 </head>
 <body>
 
@@ -141,7 +261,7 @@
             <div class="flex items-center justify-between border-b border-white/10 pb-2">
                 <span class="font-bold text-sm text-white flex items-center gap-2">
                     <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-                    Salinha Biblioteca 3D
+                    Sala de Aula 3D
                 </span>
                 <button id="close-drawer-btn" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/10 transition" title="Fechar">âœ•</button>
             </div>
@@ -1296,10 +1416,13 @@
         async function refreshMe(){
             try{ const r=await apiFetch('/api/auth/me',{method:'GET'}); if(!r.ok) return null; const me=await r.json().catch(()=>null); if(!me||!me.authenticated) return null; currentUser=me; isAdminUser=!!(me.tipoUser && /^(admin|administrador|diretoria)$/i.test(String(me.tipoUser))); if(!myAvatarColor){ myAvatarColor=colorFromString(me.email||me.userId||me.nomeCompleto||'u'); localStorage.setItem('sala_avatar_color', myAvatarColor);} return currentUser; } catch(e){ return null; }
         }
-        async function doLogin(){
+                async function doLogin(){
             const email=(document.getElementById('login-email').value||'').trim(); const password=(document.getElementById('login-password').value||'');
             if(!email||!password){ setLoginError('Preencha e-mail e senha.'); return; }
-            setLoginError(''); const btn=document.getElementById('login-submit-btn'); if(btn){ btn.disabled=true; btn.textContent='Entrando...'; }
+            setLoginError('');
+            const btn=document.getElementById('login-submit-btn');
+            const btnLabel = btn ? btn.querySelector('span') : null;
+            if(btn){ btn.disabled=true; btn.classList.add('opacity-70','cursor-not-allowed'); if(btnLabel) btnLabel.textContent='Entrando...'; else btn.textContent='Entrando...'; }
             try{
                 const r=await apiFetch('/api/auth/login',{method:'POST', body:{email,password}}); const data=await r.json().catch(()=>null);
                 if(!r.ok || !data || data.success===false){ setLoginError((data&&(data.error||data.message)) || 'Falha no login. Verifique e-mail e senha.'); return; }
@@ -1307,7 +1430,9 @@
                 if(!me){ setLoginError('Login feito, mas a sessao nao foi confirmada neste dominio. Publique esta pagina no mesmo dominio do Libryon (ou habilite CORS/cookie cross-site) para sincronizacao completa.'); return; }
                 authReady=true; const m=document.getElementById('login-modal'); if(m) m.classList.add('hidden'); applyRoleUI(); showToast('Bem-vindo, ' + (me.nomeCompleto||me.nome||me.email) + '!'); if (typeof startRealtimeSync === 'function') startRealtimeSync();
             } catch(e){ console.error(e); setLoginError('Erro de conexão com a API do Libryon.'); }
-            finally{ if(btn){ btn.disabled=false; btn.textContent='Entrar na sala'; } }
+            finally{
+                if(btn){ btn.disabled=false; btn.classList.remove('opacity-70','cursor-not-allowed'); if(btnLabel) btnLabel.textContent='Entrar na sala'; else btn.textContent='Entrar na sala'; }
+            }
         }
 
         async function doLogout(){
@@ -3485,36 +3610,93 @@
                 ensureAuth();
                 animate();
             } catch (err) {
-                console.error('Erro ao inicializar salinha 3D:', err);
-                showToast('Erro ao carregar a salinha 3D.');
+                console.error('Erro ao inicializar sala 3D:', err);
+                showToast('Erro ao carregar a sala 3D.');
             }
         };
     </script>
 
-    <!-- LOGIN LIBRYON -->
-    <div id="login-modal" class="fixed inset-0 z-[120] flex items-center justify-center bg-[#0b1220]/85 backdrop-blur-md p-4">
-      <div class="w-[94vw] max-w-md rounded-3xl border border-white/10 bg-gradient-to-b from-slate-900 to-slate-950 shadow-2xl overflow-hidden">
-        <div class="px-6 pt-6 pb-4 border-b border-white/10 bg-white/5">
-          <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-2xl bg-amber-400/15 text-amber-300 border border-amber-300/20 flex items-center justify-center text-xl">
-              <i class="fas fa-chalkboard-user"></i>
+    <!-- LOGIN SALA DE AULA -->
+    <div id="login-modal" class="fixed inset-0 z-[120] overflow-y-auto">
+      <div class="sala-login-page">
+        <section class="sala-login-visual" aria-label="Apresentação da Sala de Aula">
+          <img class="bg-photo" src="login-bg.png" alt="Sala de aula virtual">
+          <div class="bg-overlay" aria-hidden="true"></div>
+          <div class="bg-noise" aria-hidden="true"></div>
+
+          <div class="visual-inner">
+            <div class="sala-brand" aria-label="Libryon Works">
+              <div class="sala-brand-top">
+                <img src="logo-claro.png" alt="Libryon">
+              </div>
+              <div class="sala-brand-name">Plataforma <em>educacional</em></div>
             </div>
-            <div>
-              <p class="text-[11px] uppercase tracking-[0.18em] text-amber-200/80 font-semibold">Libryon Works</p>
-              <h2 class="text-xl font-bold text-white leading-tight">Entrar na Sala de Aula 3D</h2>
-              <p class="text-xs text-slate-300 mt-0.5">Use sua conta Libryon (mesmo login do sistema)</p>
+
+            <div class="sala-visual-copy">
+              <span class="sala-kicker">Acesso ao ambiente</span>
+              <h1>Sua sala de aula,<br><em>viva e imersiva.</em></h1>
+              <p>Entre com sua conta Libryon para acessar a Sala de Aula 3D, participar das aulas, interagir com a turma e compartilhar sua tela em tempo real.</p>
+
+              <div class="sala-feature-list" aria-label="Recursos">
+                <div class="sala-feature"><i class="fas fa-vr-cardboard"></i><span>Ambiente 3D</span></div>
+                <div class="sala-feature"><i class="fas fa-users"></i><span>Turma em tempo real</span></div>
+                <div class="sala-feature"><i class="fas fa-display"></i><span>Compartilhamento de tela</span></div>
+              </div>
+            </div>
+
+            <div class="sala-visual-foot">
+              <div>Um espaço virtual para ensinar, aprender e colaborar.</div>
+              <div class="legal">© 2026 Libryon Works</div>
             </div>
           </div>
-        </div>
-        <div class="px-6 py-5">
-          <label class="block text-xs font-semibold text-slate-200 mb-1.5">E-mail</label>
-          <input id="login-email" type="email" autocomplete="username" class="mb-3 w-full px-4 py-3 rounded-xl border border-white/10 bg-white/10 text-white placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/70 focus:border-amber-300/40" placeholder="voce@exemplo.com">
-          <label class="block text-xs font-semibold text-slate-200 mb-1.5">Senha</label>
-          <input id="login-password" type="password" autocomplete="current-password" class="mb-3 w-full px-4 py-3 rounded-xl border border-white/10 bg-white/10 text-white placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/70 focus:border-amber-300/40" placeholder="Sua senha">
-          <div id="login-error" class="hidden mb-3 text-xs text-red-200 bg-red-500/10 border border-red-400/20 rounded-xl px-3 py-2.5"></div>
-          <button id="login-submit-btn" class="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold py-3 rounded-xl transition shadow-lg shadow-amber-900/20">Entrar na sala</button>
-          <p class="mt-4 text-[11px] text-slate-400 leading-relaxed text-center">Todos podem compartilhar tela. Use <b class="text-slate-200">Q</b> para alternar entre Meet e Sala 3D.</p>
-        </div>
+        </section>
+
+        <section class="sala-login-panel" aria-label="Formulário de acesso">
+          <div class="sala-form-wrap">
+            <div class="sala-form-head">
+              <span class="kicker">Sala de Aula</span>
+              <h2>Entrar na sala</h2>
+              <p>Use o mesmo e-mail e senha da sua conta Libryon para continuar.</p>
+            </div>
+
+            <div class="sala-fields">
+              <div>
+                <label class="sala-field-label" for="login-email">E-mail</label>
+                <div class="sala-field">
+                  <span class="sala-field-icon"><i class="far fa-envelope"></i></span>
+                  <input id="login-email" type="email" autocomplete="username" placeholder="voce@exemplo.com">
+                </div>
+              </div>
+
+              <div>
+                <label class="sala-field-label" for="login-password">Senha</label>
+                <div class="sala-field">
+                  <span class="sala-field-icon"><i class="fas fa-lock"></i></span>
+                  <input id="login-password" type="password" autocomplete="current-password" placeholder="Sua senha">
+                </div>
+              </div>
+            </div>
+
+            <div id="login-error" class="sala-login-error hidden"></div>
+
+            <button id="login-submit-btn" class="sala-login-btn" type="button">
+              <span>Entrar na sala</span>
+              <i class="fas fa-arrow-right" aria-hidden="true" style="font-size: 12px; opacity:.9;"></i>
+            </button>
+
+            <div class="sala-login-meta">
+              <p><strong>Dica:</strong> dentro da sala, pressione <strong>Q</strong> para alternar entre o modo Meet e a Sala 3D.</p>
+            </div>
+
+            <div class="sala-panel-foot">
+              <div class="brand-mini">
+                <img src="logo-escuro.png" alt="Libryon">
+                <span>Libryon Works</span>
+              </div>
+              <div class="hint">Acesso seguro</div>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
     <div id="hud-user" class="hidden fixed top-4 right-4 z-[90]">
