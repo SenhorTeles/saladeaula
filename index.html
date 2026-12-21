@@ -714,7 +714,7 @@
                 const mySession = String(currentSessionId || sessionStorage.getItem('sala_session_id_tab') || localStorage.getItem("sala_session_id") || "");
 
                 // Identidade estável para evitar "boneco fantasma" piscando quando sessionId muda
-                const uid = (uEmail ? ('email:' + uEmail) : (uSession ? ('sess:' + uSession) : ('rand:' + Math.random().toString(36).slice(2))));
+                const uid = (uSession ? ('sess:' + uSession) : (uEmail ? ('email:' + uEmail) : ('rand:' + Math.random().toString(36).slice(2))));
 
                 // Não renderizar a si mesmo
                 if (mySession && uSession && uSession === mySession) return;
@@ -1715,7 +1715,7 @@
             if (!list) return;
             const known = (typeof lastKnownUsers !== 'undefined' && Array.isArray(lastKnownUsers)) ? lastKnownUsers : [];
             let users = known.length ? [...known] : [];
-                        if (typeof currentUser !== 'undefined' && currentUser) {
+                                    if (typeof currentUser !== 'undefined' && currentUser) {
                 const myEmail = String(currentUser.email || '').toLowerCase();
                 const mySession = String((typeof currentSessionId !== 'undefined' && currentSessionId) || sessionStorage.getItem('sala_session_id_tab') || localStorage.getItem('sala_session_id') || '');
                 const hasMe = users.some(u => {
