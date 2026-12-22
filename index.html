@@ -1597,64 +1597,44 @@
          */
         function setLibraryTheme(themeName) {
             if (!scene || !ambientLight) return;
+            const mats = window.__salaRoomMats || {};
 
             if (themeName === 'cyber') {
-                // Tech IA — moderno azulado, limpo e elegante
-                scene.background = new THREE.Color(0x0a101a);
-                if (scene.fog) scene.fog.color.setHex(0x0a101a);
-                ambientLight.color.setHex(0x8fb3d9);
-                ambientLight.intensity = 0.72;
-                warmLights.forEach(l => { l.color.setHex(0x7dd3fc); l.intensity = 1.35; });
-                if (accentLight) { accentLight.color.setHex(0x93c5fd); accentLight.intensity = 1.15; }
-                if (dirLight) { dirLight.color.setHex(0xdbeafe); dirLight.intensity = 0.72; }
-                if (window.__salaRoomMats) {
-                    const m = window.__salaRoomMats;
-                    if (m.floorMat) m.floorMat.color.setHex(0x6a625a);
-                    if (m.ceilingMat) m.ceilingMat.color.setHex(0xe8edf2);
-                    if (m.wainscotMat) m.wainscotMat.color.setHex(0x27445f);
-                    if (m.upperWallMat) m.upperWallMat.color.setHex(0xdfe6ee);
-                    if (m.rugMat) m.rugMat.color.setHex(0x3b6ea8);
-                    if (m.rugBorderMat) m.rugBorderMat.color.setHex(0xbfd7f2);
-                    if (m.accentPanelMat) m.accentPanelMat.color.setHex(0x162033);
-                }
+                // Arquitetural (frio)
+                scene.background = new THREE.Color(0x13171f);
+                if (scene.fog) scene.fog.color.setHex(0x13171f);
+                ambientLight.color.setHex(0xb8c7d9); ambientLight.intensity = 0.72;
+                warmLights.forEach(l => { l.color.setHex(0xdceeff); l.intensity = 1.25; });
+                if (accentLight) { accentLight.color.setHex(0x94a3b8); accentLight.intensity = 0.85; }
+                if (dirLight) { dirLight.color.setHex(0xeef6ff); dirLight.intensity = 0.70; }
+                ceilingGlowMats.forEach(m => m.color.setHex(0xf1f5ff));
+                if (mats.wallMat) mats.wallMat.color.setHex(0x1f2732);
+                if (mats.floorMat) mats.floorMat.color.setHex(0x8a8f96);
+                if (mats.ceilingMat) mats.ceilingMat.color.setHex(0x171a20);
             } else if (themeName === 'midnight') {
-                // Noturna — aconchegante, foco na lousa
-                scene.background = new THREE.Color(0x0b0d12);
-                if (scene.fog) scene.fog.color.setHex(0x0b0d12);
-                ambientLight.color.setHex(0x6b7280);
-                ambientLight.intensity = 0.42;
-                warmLights.forEach(l => { l.color.setHex(0xffc37a); l.intensity = 0.98; });
-                if (accentLight) { accentLight.color.setHex(0x34d399); accentLight.intensity = 0.78; }
-                if (dirLight) { dirLight.color.setHex(0xcbd5e1); dirLight.intensity = 0.40; }
-                if (window.__salaRoomMats) {
-                    const m = window.__salaRoomMats;
-                    if (m.floorMat) m.floorMat.color.setHex(0x4a3f38);
-                    if (m.ceilingMat) m.ceilingMat.color.setHex(0xdad2c8);
-                    if (m.wainscotMat) m.wainscotMat.color.setHex(0x223235);
-                    if (m.upperWallMat) m.upperWallMat.color.setHex(0xe7e0d6);
-                    if (m.rugMat) m.rugMat.color.setHex(0x8b3f35);
-                    if (m.rugBorderMat) m.rugBorderMat.color.setHex(0xc9b07a);
-                    if (m.accentPanelMat) m.accentPanelMat.color.setHex(0x141821);
-                }
+                // Noturno
+                scene.background = new THREE.Color(0x0b0c10);
+                if (scene.fog) scene.fog.color.setHex(0x0b0c10);
+                ambientLight.color.setHex(0x475569); ambientLight.intensity = 0.36;
+                warmLights.forEach(l => { l.color.setHex(0xf3be84); l.intensity = 0.88; });
+                if (accentLight) { accentLight.color.setHex(0x334155); accentLight.intensity = 0.45; }
+                if (dirLight) { dirLight.color.setHex(0xcbd5e1); dirLight.intensity = 0.38; }
+                ceilingGlowMats.forEach(m => m.color.setHex(0xffe1b5));
+                if (mats.wallMat) mats.wallMat.color.setHex(0x171a20);
+                if (mats.floorMat) mats.floorMat.color.setHex(0x6f6a66);
+                if (mats.ceilingMat) mats.ceilingMat.color.setHex(0x101216);
             } else {
-                // Clássica — biblioteca/estúdio premium aconchegante
-                scene.background = new THREE.Color(0x171311);
-                if (scene.fog) scene.fog.color.setHex(0x171311);
-                ambientLight.color.setHex(0xc2b2a3);
-                ambientLight.intensity = 0.70;
-                warmLights.forEach(l => { l.color.setHex(0xffd9ad); l.intensity = 1.28; });
-                if (accentLight) { accentLight.color.setHex(0x86d9b4); accentLight.intensity = 0.75; }
-                if (dirLight) { dirLight.color.setHex(0xfff3d6); dirLight.intensity = 0.62; }
-                if (window.__salaRoomMats) {
-                    const m = window.__salaRoomMats;
-                    if (m.floorMat) m.floorMat.color.setHex(0x5a463a);
-                    if (m.ceilingMat) m.ceilingMat.color.setHex(0xf3ece2);
-                    if (m.wainscotMat) m.wainscotMat.color.setHex(0x314b4d);
-                    if (m.upperWallMat) m.upperWallMat.color.setHex(0xf3eee6);
-                    if (m.rugMat) m.rugMat.color.setHex(0xb84a39);
-                    if (m.rugBorderMat) m.rugBorderMat.color.setHex(0xd4b886);
-                    if (m.accentPanelMat) m.accentPanelMat.color.setHex(0x1b2028);
-                }
+                // Est?dio Pro / Cl?ssica (igual ao exemplo)
+                scene.background = new THREE.Color(0x16181d);
+                if (scene.fog) scene.fog.color.setHex(0x16181d);
+                ambientLight.color.setHex(0xa8a29e); ambientLight.intensity = 0.62;
+                warmLights.forEach(l => { l.color.setHex(0xffdfb8); l.intensity = 1.28; });
+                if (accentLight) { accentLight.color.setHex(0xd6d3d1); accentLight.intensity = 0.72; }
+                if (dirLight) { dirLight.color.setHex(0xf8fafc); dirLight.intensity = 0.62; }
+                ceilingGlowMats.forEach(m => m.color.setHex(0xfff1d6));
+                if (mats.wallMat) mats.wallMat.color.setHex(0x22252b);
+                if (mats.floorMat) mats.floorMat.color.setHex(0x8a7a6f);
+                if (mats.ceilingMat) mats.ceilingMat.color.setHex(0x15171b);
             }
         }
 
@@ -2592,7 +2572,40 @@
             const tex = new THREE.CanvasTexture(canvas); tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
             return tex;
         }
-    function initThreeScene() {
+    
+        function createRadialGlowTexture(innerRgba, outerRgba) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256; canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            const g = ctx.createRadialGradient(128, 128, 4, 128, 128, 126);
+            g.addColorStop(0, innerRgba);
+            g.addColorStop(1, outerRgba);
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, 256, 256);
+            return new THREE.CanvasTexture(canvas);
+        }
+        function createCeilingDownlight(glowTex) {
+            const group = new THREE.Group();
+            const bezel = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.18, 0.20, 0.04, 24),
+                new THREE.MeshStandardMaterial({ color: 0x16181c, roughness: 0.5, metalness: 0.6 })
+            );
+            group.add(bezel);
+            const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfff1d6 });
+            ceilingGlowMats.push(bulbMat);
+            const bulb = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.045, 24), bulbMat);
+            bulb.position.y = -0.004;
+            group.add(bulb);
+            const halo = new THREE.Mesh(
+                new THREE.PlaneGeometry(1.15, 1.15),
+                new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })
+            );
+            halo.rotation.x = Math.PI / 2;
+            halo.position.y = -0.03;
+            group.add(halo);
+            return group;
+        }
+function initThreeScene() {
             const canvas = document.getElementById('bg-canvas');
             clock = new THREE.Clock();
 
@@ -2600,8 +2613,7 @@
             scene.background = new THREE.Color(0x16181d);
             scene.fog = null;
 
-            const baseFov = 62;
-            camera = new THREE.PerspectiveCamera(baseFov, window.innerWidth / window.innerHeight, 0.1, 60);
+            camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.08, 30);
             camera.rotation.order = 'YXZ';
             camera.position.copy(player.pos);
 
@@ -2611,162 +2623,159 @@
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
             renderer.toneMappingExposure = 1.08;
 
-            // --- MATERIAIS ARQUITET?NICOS MODERNOS (IGUAL AO EXEMPLO) ---
-            const walnutTexV = createWalnutWoodTexture('#7c5232', '#472c18', true);
-            walnutTexV.repeat.set(1, 2);
-            const walnutTexH = createWalnutWoodTexture('#805837', '#4a2e19', false);
-            walnutTexH.repeat.set(2, 1);
-
-            const slatMat = new THREE.MeshStandardMaterial({
-                map: walnutTexV,
-                roughness: 0.60,
-                metalness: 0.04
-            });
-            const shelfWoodMat = new THREE.MeshStandardMaterial({
-                map: walnutTexH,
-                roughness: 0.54,
-                metalness: 0.06
-            });
-
-            const charcoalTex = createMatteWallTexture('#22252b');
-            charcoalTex.repeat.set(3, 2);
-            const charcoalMat = new THREE.MeshStandardMaterial({
-                map: charcoalTex,
-                roughness: 0.88,
-                metalness: 0.04
-            });
-            const pillarMat = new THREE.MeshStandardMaterial({
-                map: createMatteWallTexture('#272a31'),
-                roughness: 0.84,
-                metalness: 0.05
-            });
-            const feltMat = new THREE.MeshStandardMaterial({ color: 0x0d0e11, roughness: 0.96 });
-            const acousticRibMat = new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.90, metalness: 0.05 });
-            const baseboardMat = new THREE.MeshStandardMaterial({ color: 0x16181d, roughness: 0.72, metalness: 0.12 });
-
-            centerRecessMat = new THREE.MeshStandardMaterial({ color: 0x141b25, roughness: 0.86, metalness: 0.06 });
-
+            // --- MATERIAIS (mesmo clima do exemplo, mantendo a sala) ---
+            const woodTex = createWoodTexture('#3b2316', '#1f1109');
             const { colorTex: floorColorTex, roughTex: floorRoughTex } = createConcreteFloorTextures();
+
+            const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.68, metalness: 0.05 });
+            const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x24140c, roughness: 0.62, metalness: 0.08 });
             const floorMat = new THREE.MeshStandardMaterial({
                 map: floorColorTex,
                 roughnessMap: floorRoughTex,
                 roughness: 0.64,
                 metalness: 0.10
             });
+            const lightWoodMat = new THREE.MeshStandardMaterial({ color: 0xd4bc96, roughness: 0.65, metalness: 0.05 });
+            const studentFurnitureMat = new THREE.MeshStandardMaterial({ color: 0x424a52, roughness: 0.5, metalness: 0.1 }); // mantido
             const ceilingMat = new THREE.MeshStandardMaterial({ color: 0x15171b, roughness: 0.92 });
+            const wallMat = new THREE.MeshStandardMaterial({ map: createMatteWallTexture('#22252b'), roughness: 0.88, metalness: 0.04 });
+            const baseboardMat = new THREE.MeshStandardMaterial({ color: 0x16181d, roughness: 0.72, metalness: 0.12 });
+            const brassMat = new THREE.MeshStandardMaterial({ color: 0xc9a043, roughness: 0.32, metalness: 0.78 });
 
-            // --- PISO DE CIMENTO QUEIMADO & TETO ---
-            const roomH = 5.95;
-            const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 18), floorMat);
+            window.__salaRoomMats = { floorMat, ceilingMat, wallMat, baseboardMat };
+
+            // --- PISO / TETO (estilo exemplo) ---
+            const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.width, ROOM.depth), floorMat);
             floor.rotation.x = -Math.PI / 2;
-            floor.position.set(0, 0, -0.5);
             scene.add(floor);
 
-            const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(24, 18), ceilingMat);
+            const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.width, ROOM.depth), ceilingMat);
             ceiling.rotation.x = Math.PI / 2;
-            ceiling.position.set(0, roomH, -0.5);
+            ceiling.position.y = ROOM.height;
             scene.add(ceiling);
 
-            // --- PAREDE PRINCIPAL DE FUNDO + RECUO ESCURO CENTRAL ---
-            const backWall = new THREE.Mesh(new THREE.PlaneGeometry(18, roomH), centerRecessMat);
-            backWall.position.set(0, roomH / 2, -4.32);
-            scene.add(backWall);
-
-            const backSkirt = new THREE.Mesh(new THREE.BoxGeometry(16, 0.18, 0.14), baseboardMat);
-            backSkirt.position.set(0, 0.09, -4.22);
-            scene.add(backSkirt);
-
-            // --- PAINEL AC?STICO HORIZONTAL ATR?S DO ROB? (ESQUERDA) ---
-            const acousticPanel = createAcousticHorizontalPanel(1.62, roomH - 0.18, feltMat, acousticRibMat);
-            acousticPanel.position.set(-4.60, (roomH + 0.18) / 2, -4.21);
-            scene.add(acousticPanel);
-
-            // --- PAIN?IS RIPADOS DE MADEIRA NOBRE 3D (ESQUERDA E DIREITA) ---
-            const leftSlatPanel = createWoodSlatPanel(2.65, roomH - 0.18, feltMat, slatMat);
-            leftSlatPanel.position.set(-2.45, (roomH + 0.18) / 2, -4.20);
-            scene.add(leftSlatPanel);
-
-            const rightSlatPanel = createWoodSlatPanel(3.55, roomH - 0.18, feltMat, slatMat);
-            rightSlatPanel.position.set(3.98, (roomH + 0.18) / 2, -4.20);
-            scene.add(rightSlatPanel);
-
-            // --- PILARES VERTICAIS EM GRAFITE (MOLDURA DO FUNDO) ---
-            [-5.68, 5.95].forEach(px => {
-                const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.56, roomH, 0.72), pillarMat);
-                pillar.position.set(px, roomH / 2, -3.98);
-                scene.add(pillar);
-
-                const pSkirt = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.20, 0.78), baseboardMat);
-                pSkirt.position.set(px, 0.10, -3.98);
-                scene.add(pSkirt);
+            // Vigas discretas (mant?m estrutura da sala)
+            [-2.5, 0, 2.5].forEach(zPos => {
+                const beam = new THREE.Mesh(new THREE.BoxGeometry(ROOM.width, 0.16, 0.20), lightWoodMat);
+                beam.position.set(0, ROOM.height - 0.08, zPos);
+                scene.add(beam);
             });
 
-            // --- NICHOS LATERAIS COM PRATELEIRAS FLUTUANTES + LED QUENTE ---
-            const leftBayBack = new THREE.Mesh(new THREE.BoxGeometry(1.75, roomH, 0.18), charcoalMat);
-            leftBayBack.position.set(-6.80, roomH / 2, -4.28);
-            scene.add(leftBayBack);
+            // --- PAREDES (cor/grafite do exemplo) ---
+            function createFlatWall(width, height, rotationY, posX, posY, posZ) {
+                const wall = new THREE.Mesh(new THREE.PlaneGeometry(width, height), wallMat);
+                wall.rotation.y = rotationY;
+                wall.position.set(posX, posY, posZ);
+                scene.add(wall);
+                const skirt = new THREE.Mesh(new THREE.BoxGeometry(width, 0.14, 0.08), baseboardMat);
+                skirt.position.set(0, -height/2 + 0.07, 0.04);
+                wall.add(skirt);
+            }
+            createFlatWall(ROOM.width, ROOM.height, 0, 0, ROOM.height/2, -ROOM.depth/2);
+            createFlatWall(ROOM.width, ROOM.height, Math.PI, 0, ROOM.height/2, ROOM.depth/2);
+            createFlatWall(ROOM.depth, ROOM.height, Math.PI/2, -ROOM.width/2, ROOM.height/2, 0);
+            createFlatWall(ROOM.depth, ROOM.height, -Math.PI/2, ROOM.width/2, ROOM.height/2, 0);
 
-            const rightBayBack = new THREE.Mesh(new THREE.BoxGeometry(1.75, roomH, 0.18), charcoalMat);
-            rightBayBack.position.set(7.08, roomH / 2, -4.28);
-            scene.add(rightBayBack);
-
-            const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(14, roomH), charcoalMat);
-            leftWall.rotation.y = Math.PI / 2;
-            leftWall.position.set(-7.62, roomH / 2, 2.5);
-            scene.add(leftWall);
-
-            const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(14, roomH), charcoalMat);
-            rightWall.rotation.y = -Math.PI / 2;
-            rightWall.position.set(7.90, roomH / 2, 2.5);
-            scene.add(rightWall);
-
-            const leftShelves = createStudioSideShelves('left', shelfWoodMat);
-            leftShelves.position.set(-6.75, 0, -3.96);
-            leftShelves.rotation.y = 0.08;
-            scene.add(leftShelves);
-
-            const rightShelves = createStudioSideShelves('right', shelfWoodMat);
-            rightShelves.position.set(7.02, 0, -3.96);
-            rightShelves.rotation.y = -0.08;
-            scene.add(rightShelves);
-
-            // --- SPOTS EMBUTIDOS NO TETO (EXATAMENTE COMO NO EXEMPLO) ---
-            ceilingGlowMats = [];
-            const spotGlowTex = createRadialGlowTexture('rgba(255,232,190,0.95)', 'rgba(255,220,160,0)');
-            [-5.2, -1.9, 2.2, 5.5].forEach(sx => {
-                const spot = createCeilingDownlight(spotGlowTex);
-                spot.position.set(sx, roomH - 0.02, -3.05);
-                scene.add(spot);
-            });
-
-            // --- LOUSA PANOR?MICA 3D (MANTIDA ORIGINALMENTE COMO EST?) ---
-            const mountedBoard = createMountedBoard();
+            // --- LOUSA (MANTIDA COMO ESTAVA) ---
+            const mountedBoard = createMountedBoard(4.2, 2.4);
+            mountedBoard.position.set(1.6, 1.8, -ROOM.depth / 2 + 0.03);
             scene.add(mountedBoard);
 
-            // --- ROB? 3D NO ESPA?O DEDICADO ? ESQUERDA ---
-            createRobotInScene();
+            // Quadros IA (mantidos)
+            const p1 = createPainting(drawOpenAILogo, 0x1e293b);
+            p1.position.set(-3.1, 1.8, -ROOM.depth / 2 + 0.03);
+            scene.add(p1);
+            const p2 = createPainting(drawGeminiLogo, 0x1e293b);
+            p2.position.set(-2.2, 1.8, -ROOM.depth / 2 + 0.03);
+            scene.add(p2);
+            const p3 = createPainting(drawClaudeLogo, 0x1e293b);
+            p3.position.set(-1.3, 1.8, -ROOM.depth / 2 + 0.03);
+            scene.add(p3);
 
-            // --- PART?CULAS SUTIS NO AR ---
+            // --- ESTANTES (mantidas) ---
+            const backMat = new THREE.MeshStandardMaterial({ color: 0x120a06, roughness: 0.95 });
+            const trimMat = darkWoodMat;
+            const frontShelfLeft = createBookshelf(woodMat, darkWoodMat, backMat, trimMat, 1.5, 2.30, 0.45, 5);
+            frontShelfLeft.rotation.y = Math.PI / 2;
+            frontShelfLeft.position.set(-ROOM.width / 2 + 0.23, 0, -ROOM.depth / 2 + 1.2);
+            scene.add(frontShelfLeft);
+            const frontShelfRight = createBookshelf(woodMat, darkWoodMat, backMat, trimMat, 1.5, 2.30, 0.45, 5);
+            frontShelfRight.rotation.y = -Math.PI / 2;
+            frontShelfRight.position.set(ROOM.width / 2 - 0.23, 0, -ROOM.depth / 2 + 1.2);
+            scene.add(frontShelfRight);
+
+            // --- MESA DO PROFESSOR (mantida) ---
+            const teacherDesk = new THREE.Group();
+            const tDeskWidth = 2.0, tDeskDepth = 0.9, tDeskHeight = 0.78;
+            const tDeskTop = new THREE.Mesh(new THREE.BoxGeometry(tDeskWidth, 0.07, tDeskDepth), darkWoodMat);
+            tDeskTop.position.y = tDeskHeight; teacherDesk.add(tDeskTop);
+            [[-tDeskWidth/2+0.1,-tDeskDepth/2+0.1],[tDeskWidth/2-0.1,-tDeskDepth/2+0.1],[-tDeskWidth/2+0.1,tDeskDepth/2-0.1],[tDeskWidth/2-0.1,tDeskDepth/2-0.1]].forEach(([lx,lz])=>{
+                const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, tDeskHeight, 0.08), darkWoodMat);
+                leg.position.set(lx, tDeskHeight/2, lz); teacherDesk.add(leg);
+            });
+            teacherDesk.position.set(-2.0, 0, -ROOM.depth / 2 + 1.6);
+            scene.add(teacherDesk);
+
+            // --- MESAS/CADEIRAS (mantidas) ---
+            studentDesksData = [];
+            const rowZPositions = [-1.2, 1.2, 3.6];
+            rowZPositions.forEach(zPos => {
+                const leftDesk = createStudentDesk(darkWoodMat, boardTexture, false, studentFurnitureMat);
+                leftDesk.position.set(-2.2, 0, zPos); scene.add(leftDesk);
+                studentDesksData.push({ pos: new THREE.Vector3(-2.2, 0, zPos) });
+                const rightDesk = createStudentDesk(darkWoodMat, boardTexture, true, studentFurnitureMat);
+                rightDesk.position.set(2.2, 0, zPos); scene.add(rightDesk);
+                studentDesksData.push({ pos: new THREE.Vector3(2.2, 0, zPos) });
+            });
+
+            // --- ARANDELAS / PORTA (mantidas) ---
+            [-3.5, 0, 3.5].forEach(zPos => {
+                const sconce = createWallSconce(brassMat);
+                sconce.rotation.y = -Math.PI / 2;
+                sconce.position.set(ROOM.width / 2 - 0.03, 2.55, zPos);
+                scene.add(sconce);
+            });
+            [-3.5, 0, 3.5].forEach(zPos => {
+                const sconce = createWallSconce(brassMat);
+                sconce.rotation.y = Math.PI / 2;
+                sconce.position.set(-ROOM.width / 2 + 0.03, 2.55, zPos);
+                scene.add(sconce);
+            });
+            const door = createClassicDoor(darkWoodMat, woodMat, brassMat);
+            door.rotation.y = Math.PI;
+            door.position.set(0, 0, ROOM.depth / 2 - 0.04);
+            scene.add(door);
+            const backSconce = createWallSconce(brassMat);
+            backSconce.rotation.y = Math.PI;
+            backSconce.position.set(0, 2.70, ROOM.depth / 2 - 0.04);
+            scene.add(backSconce);
+
+            // --- L?MPADAS DE TETO (spots do exemplo, adaptados ao teto da sala) ---
+            ceilingGlowMats = [];
+            const spotGlowTex = createRadialGlowTexture('rgba(255,232,190,0.95)', 'rgba(255,220,160,0)');
+            [-2.2, 0, 2.2].forEach(zPos => {
+                [-1.8, 1.8].forEach(xPos => {
+                    const spot = createCeilingDownlight(spotGlowTex);
+                    spot.position.set(xPos, ROOM.height - 0.02, zPos);
+                    scene.add(spot);
+                });
+            });
+
+            // --- PART?CULAS SUTIS ---
             const particleCount = 42;
             const particleGeo = new THREE.BufferGeometry();
             const positions = new Float32Array(particleCount * 3);
             for (let i = 0; i < particleCount; i++) {
-                positions[i * 3] = (Math.random() - 0.5) * 14;
-                positions[i * 3 + 1] = 0.6 + Math.random() * 4.8;
-                positions[i * 3 + 2] = -3.4 + Math.random() * 6.5;
+                positions[i * 3] = (Math.random() - 0.5) * (ROOM.width - 0.8);
+                positions[i * 3 + 1] = 0.4 + Math.random() * (ROOM.height - 0.7);
+                positions[i * 3 + 2] = (Math.random() - 0.5) * (ROOM.depth - 0.8);
             }
             particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-            const particleMat = new THREE.PointsMaterial({
-                color: 0xfef3c7,
-                size: 0.028,
-                transparent: true,
-                opacity: 0.22,
-                depthWrite: false
-            });
+            const particleMat = new THREE.PointsMaterial({ color: 0xfef3c7, size: 0.024, transparent: true, opacity: 0.22, depthWrite: false });
             dustParticles = new THREE.Points(particleGeo, particleMat);
             scene.add(dustParticles);
 
-            // --- ILUMINA??O BALANCEADA (EXATA DO EXEMPLO) ---
+            // --- ILUMINA??O (EXATA NO CLIMA DO EXEMPLO) ---
             ambientLight = new THREE.AmbientLight(0xa8a29e, 0.62);
             scene.add(ambientLight);
 
@@ -2775,29 +2784,21 @@
             scene.add(dirLight);
 
             warmLights = [];
-            [[-4.4, 5.2, -2.5], [0.2, 5.2, -2.2], [4.6, 5.2, -2.5]].forEach(([lx, ly, lz]) => {
+            [[-2.2, ROOM.height - 0.75, -1.8], [0, ROOM.height - 0.75, 0.8], [2.2, ROOM.height - 0.75, 3.2]].forEach(([lx, ly, lz]) => {
                 const pt = new THREE.PointLight(0xffdfb8, 1.28, 12, 1.7);
                 pt.position.set(lx, ly, lz);
                 scene.add(pt);
                 warmLights.push(pt);
             });
 
-            shelfLights = [];
-            [[-6.7, 3.8, -3.5], [-6.7, 1.8, -3.5], [7.0, 3.8, -3.5], [7.0, 1.8, -3.5]].forEach(([lx, ly, lz]) => {
-                const sl = new THREE.PointLight(0xffc982, 1.15, 5.5, 2.0);
-                sl.position.set(lx, ly, lz);
-                scene.add(sl);
-                shelfLights.push(sl);
-            });
-
             accentLight = new THREE.PointLight(0xd6d3d1, 0.72, 9, 1.5);
-            accentLight.position.set(-4.3, 2.6, -1.1);
+            accentLight.position.set(-1.6, 2.6, -1.1);
             scene.add(accentLight);
 
-            setStudioTheme('warm');
+            setLibraryTheme('warm');
         }
 
-        // ==========================================================
+// ==========================================================
         // 3. FÃSICA DE MOVIMENTO FPS & COLISÃ•ES AABB
         // ==========================================================
         function clampPlayerWithCollisions(nextX, nextZ) {
