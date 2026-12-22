@@ -605,7 +605,7 @@
         
         const BOARD_W = 8.96;
         const BOARD_H = 5.04;
-        const BOARD_POS = new THREE.Vector3(0, 2.85, -7.88);
+        const BOARD_POS = new THREE.Vector3(0, 2.7, -7.85);
         const BOARD_TEX_W = 2560;
         const BOARD_TEX_H = 1440;
 const ROOM = {
@@ -2687,6 +2687,7 @@ function initThreeScene() {
 
             // --- LOUSA (ampliada, ocupando quase toda a parede entre as estantes) ---
             const mountedBoard = createMountedBoard();
+            mountedBoard.position.set(0, 2.7, -ROOM.depth / 2 + 0.15);
             scene.add(mountedBoard);
 
             // (Quadros laterais removidos para ampliar a lousa)
