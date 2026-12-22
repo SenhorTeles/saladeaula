@@ -1567,45 +1567,59 @@
             if (!scene || !ambientLight) return;
 
             if (themeName === 'cyber') {
-                scene.background = new THREE.Color(0x070b14);
-                scene.fog.color.setHex(0x070b14);
-                ambientLight.color.setHex(0x3b6fa8);
-                ambientLight.intensity = 0.78;
-                warmLights.forEach(l => {
-                    l.color.setHex(0x38bdf8);
-                    l.intensity = 1.45;
-                });
-                accentLight.color.setHex(0x818cf8);
-                accentLight.intensity = 1.3;
-                dirLight.color.setHex(0xbae6fd);
-                dirLight.intensity = 0.65;
-            } else if (themeName === 'midnight') {
-                scene.background = new THREE.Color(0x050608);
-                scene.fog.color.setHex(0x050608);
-                ambientLight.color.setHex(0x2d3748);
-                ambientLight.intensity = 0.52;
-                warmLights.forEach(l => {
-                    l.color.setHex(0xd99b52);
-                    l.intensity = 1.05;
-                });
-                accentLight.color.setHex(0x10b981);
-                accentLight.intensity = 0.9;
-                dirLight.color.setHex(0x94a3b8);
-                dirLight.intensity = 0.35;
-            } else {
-                // ClÃ¡ssica aconchegante
-                scene.background = new THREE.Color(0x120e0c);
-                scene.fog.color.setHex(0x120e0c);
-                ambientLight.color.setHex(0x9c8878);
+                // Tech IA — moderno azulado, limpo e elegante
+                scene.background = new THREE.Color(0x0a101a);
+                if (scene.fog) scene.fog.color.setHex(0x0a101a);
+                ambientLight.color.setHex(0x8fb3d9);
                 ambientLight.intensity = 0.72;
-                warmLights.forEach(l => {
-                    l.color.setHex(0xffcca0);
-                    l.intensity = 1.15;
-                });
-                accentLight.color.setHex(0x34d399);
-                accentLight.intensity = 0.85;
-                dirLight.color.setHex(0xfef3c7);
-                dirLight.intensity = 0.50;
+                warmLights.forEach(l => { l.color.setHex(0x7dd3fc); l.intensity = 1.35; });
+                if (accentLight) { accentLight.color.setHex(0x93c5fd); accentLight.intensity = 1.15; }
+                if (dirLight) { dirLight.color.setHex(0xdbeafe); dirLight.intensity = 0.72; }
+                if (window.__salaRoomMats) {
+                    const m = window.__salaRoomMats;
+                    if (m.floorMat) m.floorMat.color.setHex(0x6a625a);
+                    if (m.ceilingMat) m.ceilingMat.color.setHex(0xe8edf2);
+                    if (m.wainscotMat) m.wainscotMat.color.setHex(0x27445f);
+                    if (m.upperWallMat) m.upperWallMat.color.setHex(0xdfe6ee);
+                    if (m.rugMat) m.rugMat.color.setHex(0x3b6ea8);
+                    if (m.rugBorderMat) m.rugBorderMat.color.setHex(0xbfd7f2);
+                }
+            } else if (themeName === 'midnight') {
+                // Noturna — aconchegante, foco na lousa
+                scene.background = new THREE.Color(0x0b0d12);
+                if (scene.fog) scene.fog.color.setHex(0x0b0d12);
+                ambientLight.color.setHex(0x6b7280);
+                ambientLight.intensity = 0.42;
+                warmLights.forEach(l => { l.color.setHex(0xffc37a); l.intensity = 0.98; });
+                if (accentLight) { accentLight.color.setHex(0x34d399); accentLight.intensity = 0.78; }
+                if (dirLight) { dirLight.color.setHex(0xcbd5e1); dirLight.intensity = 0.40; }
+                if (window.__salaRoomMats) {
+                    const m = window.__salaRoomMats;
+                    if (m.floorMat) m.floorMat.color.setHex(0x4a3f38);
+                    if (m.ceilingMat) m.ceilingMat.color.setHex(0xdad2c8);
+                    if (m.wainscotMat) m.wainscotMat.color.setHex(0x223235);
+                    if (m.upperWallMat) m.upperWallMat.color.setHex(0xe7e0d6);
+                    if (m.rugMat) m.rugMat.color.setHex(0x8b3f35);
+                    if (m.rugBorderMat) m.rugBorderMat.color.setHex(0xc9b07a);
+                }
+            } else {
+                // Clássica — biblioteca/estúdio premium aconchegante
+                scene.background = new THREE.Color(0x171311);
+                if (scene.fog) scene.fog.color.setHex(0x171311);
+                ambientLight.color.setHex(0xc2b2a3);
+                ambientLight.intensity = 0.70;
+                warmLights.forEach(l => { l.color.setHex(0xffd9ad); l.intensity = 1.28; });
+                if (accentLight) { accentLight.color.setHex(0x86d9b4); accentLight.intensity = 0.75; }
+                if (dirLight) { dirLight.color.setHex(0xfff3d6); dirLight.intensity = 0.62; }
+                if (window.__salaRoomMats) {
+                    const m = window.__salaRoomMats;
+                    if (m.floorMat) m.floorMat.color.setHex(0x5a463a);
+                    if (m.ceilingMat) m.ceilingMat.color.setHex(0xf3ece2);
+                    if (m.wainscotMat) m.wainscotMat.color.setHex(0x314b4d);
+                    if (m.upperWallMat) m.upperWallMat.color.setHex(0xf3eee6);
+                    if (m.rugMat) m.rugMat.color.setHex(0xb84a39);
+                    if (m.rugBorderMat) m.rugBorderMat.color.setHex(0xd4b886);
+                }
             }
         }
 
@@ -2525,10 +2539,10 @@
             clock = new THREE.Clock();
 
             scene = new THREE.Scene();
-            scene.background = new THREE.Color(0xf1f5f9);
-            scene.fog = new THREE.FogExp2(0xf1f5f9, 0.02);
+            scene.background = new THREE.Color(0x171311);
+            scene.fog = new THREE.FogExp2(0x171311, 0.018);
 
-            // CÃ¢mera FPS com ordem YXZ para rotaÃ§Ã£o 360Â° natural
+            // Câmera FPS com ordem YXZ para rotação 360° natural
             camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.08, 30);
             camera.rotation.order = 'YXZ';
             camera.position.copy(player.pos);
@@ -2537,25 +2551,28 @@
             renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
-            renderer.toneMappingExposure = 1.1;
+            renderer.toneMappingExposure = 1.18;
 
-            // --- MATERIAIS RICONOS E ACONCHEGANTES ---
+            // --- MATERIAIS RICOS E ACONCHEGANTES (estilo estúdio/biblioteca premium) ---
             const woodTex = createWoodTexture('#3b2316', '#1f1109');
-            const floorTex = createWoodTexture('#24150d', '#120a06');
+            const floorTex = createWoodTexture('#2b1a12', '#140d09');
             floorTex.repeat.set(5, 5);
-            const ceilingTex = createWoodTexture('#21130c', '#120a06');
-            ceilingTex.repeat.set(4, 4);
 
-            const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.68, metalness: 0.05 });
-            const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x24140c, roughness: 0.62, metalness: 0.08 });
-            const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.72, metalness: 0.06 });
+            const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.66, metalness: 0.05 });
+            const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x24140c, roughness: 0.60, metalness: 0.08 });
+            const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.58, metalness: 0.06, color: 0x5a463a });
 
-                        const lightWoodMat = new THREE.MeshStandardMaterial({ color: 0xd4bc96, roughness: 0.65, metalness: 0.05 });
-            const studentFurnitureMat = new THREE.MeshStandardMaterial({ color: 0x424a52, roughness: 0.5, metalness: 0.1 }); // Cinza s?lido elegante (igual refer?ncia)
-            const ceilingMat = new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.85 });
-            const wainscotMat = new THREE.MeshStandardMaterial({ color: 0x385759, roughness: 0.82 });
-            const upperWallMat = new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.88 });
-            const brassMat = new THREE.MeshStandardMaterial({ color: 0xc9a043, roughness: 0.32, metalness: 0.78 });
+            const lightWoodMat = new THREE.MeshStandardMaterial({ color: 0xd4bc96, roughness: 0.62, metalness: 0.05 });
+            const studentFurnitureMat = new THREE.MeshStandardMaterial({ color: 0x424a52, roughness: 0.5, metalness: 0.1 }); // Cinza sólido elegante (igual referência)
+            const ceilingMat = new THREE.MeshStandardMaterial({ color: 0xf3ece2, roughness: 0.88, metalness: 0.02 });
+            const wainscotMat = new THREE.MeshStandardMaterial({ color: 0x314b4d, roughness: 0.78, metalness: 0.03 });
+            const upperWallMat = new THREE.MeshStandardMaterial({ color: 0xf3eee6, roughness: 0.9, metalness: 0.02 });
+            const brassMat = new THREE.MeshStandardMaterial({ color: 0xc9a043, roughness: 0.30, metalness: 0.78 });
+            const rugMat = new THREE.MeshStandardMaterial({ color: 0xb84a39, roughness: 0.92 });
+            const rugBorderMat = new THREE.MeshStandardMaterial({ color: 0xd4b886, roughness: 0.85, metalness: 0.05 });
+
+            // Expor materiais para troca de tema
+            window.__salaRoomMats = { floorMat, ceilingMat, wainscotMat, upperWallMat, rugMat, rugBorderMat };
 
             // --- CAIXA FECHADA DA SALA (PISO, TETO E 4 PAREDES) ---
             const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.width, ROOM.depth), floorMat);
@@ -2574,26 +2591,29 @@
                 scene.add(beam);
             });
 
-            // Tapete clÃ¡ssico central (que vocÃª ama!)
-            const rug = new THREE.Mesh(
-                new THREE.PlaneGeometry(3.6, 6.0),
-                new THREE.MeshStandardMaterial({ color: 0xb84a39, roughness: 0.9 })
-            );
+            // Moldura de teto (sanca simples) para acabamento premium
+            const crownMat = new THREE.MeshStandardMaterial({ color: 0xe8dfd2, roughness: 0.7, metalness: 0.02 });
+            const crownH = 0.08, crownD = 0.10;
+            [[0, ROOM.height - crownH/2, -ROOM.depth/2 + crownD/2, ROOM.width, crownH, crownD],
+             [0, ROOM.height - crownH/2,  ROOM.depth/2 - crownD/2, ROOM.width, crownH, crownD],
+             [-ROOM.width/2 + crownD/2, ROOM.height - crownH/2, 0, crownD, crownH, ROOM.depth],
+             [ ROOM.width/2 - crownD/2, ROOM.height - crownH/2, 0, crownD, crownH, ROOM.depth]].forEach(([x,y,z,w,h,d])=>{
+                const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), crownMat); m.position.set(x,y,z); scene.add(m);
+            });
+
+            // Tapete clássico central
+            const rug = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 6.0), rugMat);
             rug.rotation.x = -Math.PI / 2;
             rug.position.set(0, 0.008, 0);
             scene.add(rug);
 
-            const rugBorder = new THREE.Mesh(
-                new THREE.RingGeometry(1.6, 1.68, 4),
-                new THREE.MeshStandardMaterial({ color: 0xd4b886, roughness: 0.85 })
-            );
+            const rugBorder = new THREE.Mesh(new THREE.RingGeometry(1.6, 1.68, 4), rugBorderMat);
             rugBorder.rotation.x = -Math.PI / 2;
             rugBorder.rotation.z = Math.PI / 4;
             rugBorder.position.set(0, 0.01, 0);
             scene.add(rugBorder);
 
-            // 4 Paredes sÃ³lidas
-                        // 4 Paredes com divis?o de cores (Painel inferior verde-petr?leo + parede superior creme + moldura)
+            // 4 Paredes com divisão de cores (Painel inferior verde-petróleo + parede superior creme + moldura)
             const wainscotH = 1.35;
             const upperH = ROOM.height - wainscotH;
 
@@ -2602,15 +2622,15 @@
                 const bot = new THREE.Mesh(new THREE.PlaneGeometry(width, wainscotH), wainscotMat);
                 bot.position.set(0, wainscotH / 2, 0);
                 group.add(bot);
-
                 const top = new THREE.Mesh(new THREE.PlaneGeometry(width, upperH), upperWallMat);
                 top.position.set(0, wainscotH + upperH / 2, 0);
                 group.add(top);
-
                 const trim = new THREE.Mesh(new THREE.BoxGeometry(width, 0.05, 0.03), lightWoodMat);
                 trim.position.set(0, wainscotH, 0.015);
                 group.add(trim);
-
+                const base = new THREE.Mesh(new THREE.BoxGeometry(width, 0.08, 0.03), darkWoodMat);
+                base.position.set(0, 0.04, 0.012);
+                group.add(base);
                 group.rotation.y = rotationY;
                 group.position.set(posX, 0, posZ);
                 scene.add(group);
@@ -2621,7 +2641,7 @@
             createDividedWall(ROOM.depth, Math.PI / 2, -ROOM.width / 2, 0);
             createDividedWall(ROOM.depth, -Math.PI / 2, ROOM.width / 2, 0);
 
-            // --- 1. PAREDE FRONTAL (FUNDO): LOUSA GRANDE Ã€ DIREITA, QUADROS DAS IAS E MESA DO PROFESSOR ---
+            // --- 1. PAREDE FRONTAL (FUNDO): LOUSA GRANDE À DIREITA, QUADROS DAS IAS E MESA DO PROFESSOR ---
             const mountedBoard = createMountedBoard(4.2, 2.4);
             mountedBoard.position.set(1.6, 1.8, -ROOM.depth / 2 + 0.03);
             scene.add(mountedBoard);
@@ -2630,11 +2650,9 @@
             const p1 = createPainting(drawOpenAILogo, 0x1e293b);
             p1.position.set(-3.1, 1.8, -ROOM.depth / 2 + 0.03);
             scene.add(p1);
-
             const p2 = createPainting(drawGeminiLogo, 0x1e293b);
             p2.position.set(-2.2, 1.8, -ROOM.depth / 2 + 0.03);
             scene.add(p2);
-
             const p3 = createPainting(drawClaudeLogo, 0x1e293b);
             p3.position.set(-1.3, 1.8, -ROOM.depth / 2 + 0.03);
             scene.add(p3);
@@ -2642,13 +2660,10 @@
             // --- ESTANTES DE LIVROS NAS LATERAIS DA FRENTE ---
             const backMat = new THREE.MeshStandardMaterial({ color: 0x120a06, roughness: 0.95 });
             const trimMat = darkWoodMat;
-
-            // Estantes apoiadas no ch?o e com altura proporcional (ex: 2.30m, perfeito para a escala da sala)
             const frontShelfLeft = createBookshelf(woodMat, darkWoodMat, backMat, trimMat, 1.5, 2.30, 0.45, 5);
             frontShelfLeft.rotation.y = Math.PI / 2;
             frontShelfLeft.position.set(-ROOM.width / 2 + 0.23, 0, -ROOM.depth / 2 + 1.2);
             scene.add(frontShelfLeft);
-
             const frontShelfRight = createBookshelf(woodMat, darkWoodMat, backMat, trimMat, 1.5, 2.30, 0.45, 5);
             frontShelfRight.rotation.y = -Math.PI / 2;
             frontShelfRight.position.set(ROOM.width / 2 - 0.23, 0, -ROOM.depth / 2 + 1.2);
@@ -2659,18 +2674,15 @@
             const tDeskWidth = 2.0;
             const tDeskDepth = 0.9;
             const tDeskHeight = 0.78;
-
             const tDeskTop = new THREE.Mesh(new THREE.BoxGeometry(tDeskWidth, 0.07, tDeskDepth), darkWoodMat);
             tDeskTop.position.y = tDeskHeight;
             teacherDesk.add(tDeskTop);
-
             [[-tDeskWidth / 2 + 0.1, -tDeskDepth / 2 + 0.1], [tDeskWidth / 2 - 0.1, -tDeskDepth / 2 + 0.1],
              [-tDeskWidth / 2 + 0.1,  tDeskDepth / 2 - 0.1], [tDeskWidth / 2 - 0.1,  tDeskDepth / 2 - 0.1]].forEach(([lx, lz]) => {
                 const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, tDeskHeight, 0.08), darkWoodMat);
                 leg.position.set(lx, tDeskHeight / 2, lz);
                 teacherDesk.add(leg);
             });
-
             teacherDesk.position.set(-2.0, 0, -ROOM.depth / 2 + 1.6);
             scene.add(teacherDesk);
 
@@ -2682,14 +2694,13 @@
                 leftDesk.position.set(-2.2, 0, zPos);
                 scene.add(leftDesk);
                 studentDesksData.push({ pos: new THREE.Vector3(-2.2, 0, zPos) });
-
                 const rightDesk = createStudentDesk(darkWoodMat, boardTexture, true, studentFurnitureMat);
                 rightDesk.position.set(2.2, 0, zPos);
                 scene.add(rightDesk);
                 studentDesksData.push({ pos: new THREE.Vector3(2.2, 0, zPos) });
             });
 
-            // --- 2. PAREDE DIREITA (X = +2.6): ARANDELAS (SEM ESTANTES/LIVROS) ---
+            // --- 2. PAREDE DIREITA (X = +2.6): ARANDELAS ---
             [-3.5, 0, 3.5].forEach(zPos => {
                 const sconce = createWallSconce(brassMat);
                 sconce.rotation.y = -Math.PI / 2;
@@ -2705,7 +2716,7 @@
                 scene.add(sconce);
             });
 
-            // --- 4. PAREDE TRASEIRA (Z = +6.0): PORTA CLÃSSICA (SEM ESTANTES/LIVROS) ---
+            // --- 4. PAREDE TRASEIRA (Z = +6.0): PORTA CLÁSSICA ---
             const door = createClassicDoor(darkWoodMat, woodMat, brassMat);
             door.rotation.y = Math.PI;
             door.position.set(0, 0, ROOM.depth / 2 - 0.04);
@@ -2716,8 +2727,8 @@
             backSconce.position.set(0, 2.70, ROOM.depth / 2 - 0.04);
             scene.add(backSconce);
 
-            // --- PARTÃCULAS SUTIS DE POEIRA DOURADA ---
-            const particleCount = 40;
+            // --- PARTÍCULAS SUTIS DE POEIRA DOURADA ---
+            const particleCount = 55;
             const particleGeo = new THREE.BufferGeometry();
             const positions = new Float32Array(particleCount * 3);
             for (let i = 0; i < particleCount; i++) {
@@ -2726,31 +2737,33 @@
                 positions[i * 3 + 2] = (Math.random() - 0.5) * (ROOM.depth - 0.8);
             }
             particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-            const particleMat = new THREE.PointsMaterial({
-                color: 0xffdf9e,
-                size: 0.028,
-                transparent: true,
-                opacity: 0.48,
-                depthWrite: false
-            });
+            const particleMat = new THREE.PointsMaterial({ color: 0xffdf9e, size: 0.024, transparent: true, opacity: 0.36, depthWrite: false });
             dustParticles = new THREE.Points(particleGeo, particleMat);
             scene.add(dustParticles);
 
-            // --- ILUMINAÃ‡ÃƒO ACONCHEGANTE E CLÃSSICA ---
-            ambientLight = new THREE.AmbientLight(0x9c8878, 0.72);
+            // --- ILUMINAÇÃO ACONCHEGANTE E PREMIUM (inspiração estúdio) ---
+            ambientLight = new THREE.AmbientLight(0xc2b2a3, 0.70);
             scene.add(ambientLight);
 
-            dirLight = new THREE.DirectionalLight(0xfef3c7, 0.50);
+            dirLight = new THREE.DirectionalLight(0xfff3d6, 0.62);
             dirLight.position.set(1.2, 3.0, 1.5);
             scene.add(dirLight);
 
+            // Preenchimento suave frontal para legibilidade da lousa/mesa
+            accentLight = new THREE.PointLight(0x86d9b4, 0.75, 10, 2);
+            accentLight.position.set(-1.6, 2.3, -1.2);
+            scene.add(accentLight);
+
             warmLights = [];
             [-3, 0, 3].forEach(zPos => {
-                const pt = new THREE.PointLight(0xffdf90, 1.30, 8.5, 1.6);
+                const pt = new THREE.PointLight(0xffd9ad, 1.28, 9.5, 1.7);
                 pt.position.set(0, 2.95, zPos);
                 scene.add(pt);
                 warmLights.push(pt);
             });
+
+            // Aplica tema padrão (garante consistência visual)
+            setLibraryTheme('warm');
         }
 
         // ==========================================================
