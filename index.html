@@ -2569,7 +2569,19 @@
         };
         defBoardImg.src = defaultBoardImgUrl;
 
-        function initThreeScene() {
+        
+        function createWalnutWoodTexture(baseHex, grainHex, vertical = true) {
+            const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 256;
+            const ctx = canvas.getContext('2d'); ctx.fillStyle = baseHex; ctx.fillRect(0,0,256,256);
+            ctx.fillStyle = grainHex; ctx.globalAlpha = 0.25;
+            for(let i=0; i<60; i++) {
+                if(vertical) ctx.fillRect(Math.random()*256, 0, 2+Math.random()*4, 256);
+                else ctx.fillRect(0, Math.random()*256, 256, 2+Math.random()*4);
+            }
+            const tex = new THREE.CanvasTexture(canvas); tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+    function initThreeScene() {
             const canvas = document.getElementById('bg-canvas');
             clock = new THREE.Clock();
 
