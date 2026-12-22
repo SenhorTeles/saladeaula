@@ -1090,10 +1090,9 @@
             boardDrawCtx.lineWidth = 8;
 
             boardTexture = new THREE.CanvasTexture(boardCompositeCanvas);
-            boardTexture.generateMipmaps = true;
-            boardTexture.minFilter = THREE.LinearMipmapLinearFilter;
+            boardTexture.minFilter = THREE.LinearFilter;
             boardTexture.magFilter = THREE.LinearFilter;
-            if (renderer) {
+            if (renderer && renderer.capabilities) {
                 boardTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
             }
             updateBoardTexture();
