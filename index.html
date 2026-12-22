@@ -2550,19 +2550,7 @@
         defBoardImg.src = defaultBoardImgUrl;
 
         
-        function createWalnutWoodTexture(baseHex, grainHex, vertical = true) {
-            const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 256;
-            const ctx = canvas.getContext('2d'); ctx.fillStyle = baseHex; ctx.fillRect(0,0,256,256);
-            ctx.fillStyle = grainHex; ctx.globalAlpha = 0.25;
-            for(let i=0; i<60; i++) {
-                if(vertical) ctx.fillRect(Math.random()*256, 0, 2+Math.random()*4, 256);
-                else ctx.fillRect(0, Math.random()*256, 256, 2+Math.random()*4);
-            }
-            const tex = new THREE.CanvasTexture(canvas); tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-            return tex;
-        }
-    
-        function createMatteWallTexture(hex) {
+function createMatteWallTexture(hex) {
             const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 512;
             const ctx = canvas.getContext('2d'); ctx.fillStyle = hex; ctx.fillRect(0,0,512,512);
             for (let i = 0; i < 2200; i++) {
